@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EGEL Civil: tarjetas y exámenes</title>
+<meta name="claude:search" content="App de estudio con tarjetas de repetición espaciada y exámenes de repaso cronometrados para el EGEL de Ingeniería Civil. Se repasan fórmulas y conceptos de estructuras, geotecnia, hidráulica, vías terrestres, construcción, costos y sanitaria, y se ven resultados por área. Parecida a Anki o a un simulador de examen, con diseño de tarjetas grandes para teléfono.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#2340c8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1222);--ink:light-dark(#11131a,#eef0f7);--mut:light-dark(#5a6072,#a3a9bd);--line:light-dark(#e2e5ee,#262c44);--card:light-dark(#f4f6fb,#171c31);--pri:#2340c8;--pri2:light-dark(#2340c8,#6f86ff);--acc:#ffc928;--ok:light-dark(#127a4a,#4fd394);--bad:light-dark(#c3281e,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-stretch:80%;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select{font:16px Archivo,sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+header{background:var(--pri);color:#fff;padding:20px 16px 26px}
+header .w{display:flex;justify-content:space-between;align-items:end;gap:12px}
+header h1{font-size:clamp(30px,8vw,44px);font-weight:800}
+header p{margin:6px 0 0;opacity:.85}
+.sync{font-size:13px;opacity:.85;text-align:right}
+.w{max-width:760px;margin:0 auto}
+main{padding:16px}
+.view{display:none}.view.on{display:block}
+.big{background:var(--acc);color:#11131a;border-radius:18px;padding:20px;display:grid;gap:14px;margin-top:-30px;box-shadow:0 8px 24px #0002}
+.big .n{font-size:64px;font-weight:800;font-stretch:75%;line-height:1}
+.big .row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{background:var(--pri);color:#fff;font-weight:700}
+.big .btn{background:#11131a}
+.ghost{background:var(--card);color:var(--ink);font-weight:600}
+h2{font-size:28px;font-weight:800;margin:26px 0 12px}
+.areas{display:grid;gap:10px}
+.ar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;background:var(--card);border-radius:14px;align-items:center;text-align:left;color:var(--ink);width:100%}
+.ar b{font-weight:700}.ar small{color:var(--mut);font-size:13px}
+.bar{grid-column:1/-1;height:8px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pri2);border-radius:9px}
+.bar i.ok{background:var(--ok)}
+.flash{perspective:none;margin-top:8px}
+.fc{background:var(--card);border-radius:20px;padding:22px 20px;min-height:300px;display:flex;flex-direction:column;gap:14px;border-top:8px solid var(--pri)}
+.tag{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.q{font-size:21px;font-weight:700;line-height:1.3}
+.ans{white-space:pre-line;font-size:18px;border-top:2px dashed var(--line);padding-top:14px}
+.grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.grade button{display:grid;gap:2px;font-weight:700;padding:8px 4px;font-size:15px}
+.grade small{font-weight:400;font-size:13px;opacity:.85}
+.g0{background:var(--bad);color:#fff}.g1{background:#e8862a;color:#fff}.g2{background:var(--pri);color:#fff}.g3{background:var(--ok);color:#fff}
+.wide{width:100%;margin-top:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px}
+.mut{color:var(--mut)}
+.opts{display:grid;gap:10px;margin-top:6px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-size:17px;display:flex;gap:10px;align-items:flex-start}
+.opt .l{font-weight:800;color:var(--pri2)}
+.opt.sel{border-color:var(--pri2);background:color-mix(in srgb,var(--pri2) 12%,var(--bg))}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.timer{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--bad)}
+.cfg{display:grid;gap:14px;background:var(--card);padding:18px;border-radius:18px}
+.cfg label{display:grid;gap:6px;font-weight:600}
+.score{font-size:72px;font-weight:800;font-stretch:75%;line-height:1}
+.res{background:var(--card);border-radius:18px;padding:18px;display:grid;gap:12px}
+.list{display:grid;gap:10px}
+.item{background:var(--card);border-radius:14px;padding:14px;display:grid;gap:6px}
+.item .ok{color:var(--ok);font-weight:700}.item .bad{color:var(--bad);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:color-mix(in srgb,var(--bad) 14%,var(--bg));color:var(--ink);border-radius:99px;padding:6px 12px;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mut);font-weight:700;display:grid;justify-items:center;gap:2px;font-size:14px;padding:6px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--pri2)}
+.empty{padding:30px 10px;text-align:center;color:var(--mut)}
+.prog{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0 4px}.prog i{display:block;height:100%;background:var(--acc)}
+.note{font-size:13px;color:var(--mut);margin-top:18px}
+@media (prefers-reduced-motion:no-preference){.fc{transition:transform .15s}.fc.pop{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <div><h1>EGEL Civil</h1><p>Tarjetas y exámenes de repaso</p></div>
+  <div class="sync" id="sync">Guardado en este dispositivo</div>
+</div></header>
+
+<main class="w">
+  <!-- INICIO -->
+  <section class="view on" id="v-home">
+    <div class="big">
+      <div><div class="n" id="dueN">0</div><div id="dueTxt">tarjetas para hoy</div></div>
+      <div class="row">
+        <button class="btn" id="goStudy">Estudiar ahora</button>
+        <button class="ghost" id="goExam" style="background:#fff;color:#11131a">Hacer examen</button>
+      </div>
+    </div>
+    <h2>Por área</h2>
+    <p class="mut" style="margin-top:-6px">Toca un área para estudiar solo esa. La barra es lo que ya dominas.</p>
+    <div class="areas" id="areas"></div>
+    <p class="note" id="bankNote"></p>
+  </section>
+
+  <!-- ESTUDIAR -->
+  <section class="view" id="v-study">
+    <div class="top"><button class="ghost" id="backStudy">← Inicio</button><span class="mut" id="studyLeft"></span></div>
+    <div class="prog"><i id="studyProg" style="width:0"></i></div>
+    <div id="studyBox"></div>
+  </section>
+
+  <!-- EXAMEN -->
+  <section class="view" id="v-exam">
+    <div id="examBox"></div>
+  </section>
+
+  <!-- PROGRESO -->
+  <section class="view" id="v-stats">
+    <h2>Tu progreso</h2>
+    <div id="statsBox"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="14" height="10" rx="2"/><path d="M7 19h14V9"/></svg>Tarjetas</button>
+  <button data-v="exam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Examen</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progreso</button>
+</nav>
+
+<script>
+/*BANK*/
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset()*60000)/864e5); };
+const NEW_PER_DAY = 20;
+const KEY = 'egel-civil-v1';
+const A = AREAS;
+const subLab = k => k + ' ' + SUBS[k][0];
+
+// ---------- estado ----------
+let S = { srs:{}, hist:[], newDay:0, newCount:0, ts:0 };
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e) {}
+let db = null, docRef = null, pushT = null;
+function save(){
+  S.ts = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+  if (docRef) { clearTimeout(pushT); pushT = setTimeout(push, 1500); }
+}
+async function push(){
+  try { await docRef.set(JSON.parse(JSON.stringify(S))); $('sync').textContent = 'Guardado en tu cuenta'; }
+  catch(e){ $('sync').textContent = 'Guardado en este dispositivo'; }
+}
+(async () => {
+  try {
+    if (!window.claude?.use) return;
+    const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!d || !u) return;
+    const id = await u.id(); if (!id) return;
+    db = d; docRef = db.doc('data/users/' + id + '/progreso');
+    const snap = await docRef.get();
+    if (snap.exists) {
+      const r = snap.data();
+      if ((r.ts||0) > (S.ts||0)) { S = Object.assign({srs:{},hist:[],newDay:0,newCount:0,ts:0}, JSON.parse(JSON.stringify(r))); try{localStorage.setItem(KEY, JSON.stringify(S));}catch(e){} render(); }
+      else if ((S.ts||0) > (r.ts||0)) await push();
+      $('sync').textContent = 'Guardado en tu cuenta';
+    } else if (!snap.metadata?.fromCache) {
+      if (S.ts) await push(); else $('sync').textContent = 'Guardado en tu cuenta';
+    }
+  } catch(e) {}
+})();
+
+// ---------- repetición espaciada (SM-2 simplificado) ----------
+const card = id => CARDS.find(c => c[0] === id);
+function isDue(c){ const s = S.srs[c[0]]; return s && s.d <= today(); }
+function isNew(c){ return !S.srs[c[0]]; }
+function newLeft(){ if (S.newDay !== today()) { S.newDay = today(); S.newCount = 0; } return Math.max(0, NEW_PER_DAY - S.newCount); }
+function mastered(c){ const s = S.srs[c[0]]; return s && s.i >= 7; }
+function queue(area){
+  const pool = CARDS.filter(c => !area || c[1].startsWith(area));
+  const due = pool.filter(isDue).sort((a,b) => S.srs[a[0]].d - S.srs[b[0]].d);
+  const g = {}; for (const c of pool.filter(isNew)) (g[c[1][0]] ||= []).push(c);
+  const fresh = [], L = Object.values(g); for (let i = 0; L.some(l => l[i]); i++) for (const l of L) if (l[i]) fresh.push(l[i]);
+  fresh.splice(newLeft());
+  return due.concat(fresh).map(c => c[0]);
+}
+function nextIvl(id, g){
+  const s = S.srs[id] || { i:0, e:2.5, r:0 };
+  let i, e = s.e;
+  if (g === 0) { i = 0; e = Math.max(1.3, e - 0.2); }
+  else if (g === 1) { i = Math.max(1, Math.round(s.i * 1.2)); e = Math.max(1.3, e - 0.15); }
+  else if (g === 2) { i = s.r === 0 ? 1 : s.r === 1 ? 3 : Math.round(s.i * e); }
+  else { i = s.r === 0 ? 4 : Math.round(Math.max(s.i,1) * e * 1.3); e += 0.15; }
+  return { i, e, r: g === 0 ? 0 : s.r + 1 };
+}
+const ivlTxt = i => i === 0 ? 'hoy' : i === 1 ? '1 día' : i < 30 ? i + ' días' : Math.round(i/30) + ' mes' + (i >= 60 ? 'es' : '');
+
+// ---------- vistas ----------
+let view = 'home';
+function show(v){
+  view = v;
+  for (const s of document.querySelectorAll('.view')) s.classList.toggle('on', s.id === 'v-' + v);
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.v === v || (v === 'study' && b.dataset.v === 'home'));
+  if (v === 'home') renderHome();
+  if (v === 'exam' && !EX) renderExamCfg();
+  if (v === 'stats') renderStats();
+  scrollTo(0,0);
+}
+function render(){ if (view === 'home') renderHome(); if (view === 'stats') renderStats(); }
+
+function renderHome(){
+  const q = queue();
+  $('dueN').textContent = q.length;
+  $('dueTxt').textContent = q.length === 1 ? 'tarjeta para hoy' : q.length ? 'tarjetas para hoy' : 'Nada pendiente hoy. ¡Bien! Haz un examen de repaso.';
+  $('goStudy').style.display = q.length ? '' : 'none';
+  $('areas').innerHTML = Object.entries(A).map(([k,name]) => {
+    const pool = CARDS.filter(c => c[1][0] === k);
+    const m = pool.filter(mastered).length, seen = pool.filter(c => !isNew(c)).length, due = queue(k).length;
+    return `<button class="ar" data-a="${k}"><b>${k}. ${esc(name)}</b><small>${due ? due + ' hoy' : 'al día'}</small>
+      <div class="bar"><i class="ok" style="width:${Math.round(m/pool.length*100)}%"></i></div>
+      <small style="grid-column:1/-1">${m} de ${pool.length} dominadas · ${seen} vistas · ${Object.entries(SUBS).filter(([s]) => s[0]===k).reduce((t,[,v]) => t+v[1],0)} preguntas en el EGEL</small></button>`;
+  }).join('');
+  $('bankNote').textContent = `Organizado como la guía oficial del CENEVAL. Banco: ${CARDS.length} tarjetas y ${QS.length} preguntas de examen. Se muestran hasta ${NEW_PER_DAY} tarjetas nuevas por día.`;
+}
+
+// ---------- sesión de estudio ----------
+let ST = null;
+function startStudy(area){
+  ST = { q: queue(area), area, shown:false, done:0 };
+  ST.total = ST.q.length;
+  show('study'); drawStudy();
+}
+function drawStudy(){
+  const box = $('studyBox');
+  $('studyLeft').textContent = ST.q.length ? `Quedan ${ST.q.length}` : '';
+  $('studyProg').style.width = (ST.total ? ST.done/ST.total*100 : 100) + '%';
+  if (!ST.q.length) {
+    box.innerHTML = `<div class="empty"><h2>¡Listo por ahora!</h2><p>Repasaste ${ST.done} tarjeta${ST.done===1?'':'s'}. Las difíciles volverán pronto y las fáciles en unos días.</p>
+      <button class="btn wide" id="toExam">Hacer un examen de repaso</button><button class="ghost wide" id="toHome">Volver al inicio</button></div>`;
+    $('toExam').onclick = () => show('exam'); $('toHome').onclick = () => show('home');
+    return;
+  }
+  const c = card(ST.q[0]), nuevo = isNew(c);
+  box.innerHTML = `<div class="fc" id="fc"><div class="tag"><span>${esc(subLab(c[1]))} · ${esc(c[2])}</span><span>${nuevo ? 'Nueva' : 'Repaso'}</span></div>
+    <div class="q">${esc(c[3])}</div>${ST.shown ? `<div class="ans">${esc(c[4])}</div>` : ''}</div>
+    ${ST.shown ? `<div class="grade">${['Otra vez','Difícil','Bien','Fácil'].map((t,g) => `<button class="g${g}" data-g="${g}">${t}<small>${ivlTxt(nextIvl(c[0],g).i)}</small></button>`).join('')}</div>`
+               : `<button class="btn wide" id="reveal">Mostrar respuesta</button>`}`;
+  if (!ST.shown) $('reveal').onclick = () => { ST.shown = true; drawStudy(); };
+  else for (const b of box.querySelectorAll('.grade button')) b.onclick = () => grade(+b.dataset.g);
+}
+function grade(g){
+  const id = ST.q.shift();
+  if (isNew(card(id))) { newLeft(); S.newCount++; }
+  const n = nextIvl(id, g);
+  S.srs[id] = { i:n.i, e:n.e, r:n.r, d: today() + n.i };
+  if (g === 0) ST.q.splice(Math.min(3, ST.q.length), 0, id); else ST.done++;
+  if (g === 0) ST.total++;
+  ST.shown = false; save(); drawStudy();
+}
+
+// ---------- examen ----------
+let EX = null, tick = null;
+const shuffle = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+function wrongIds(){ const w = new Set(), r = new Set(); for (const h of S.hist.slice().reverse()) { for (const id of h.ok||[]) if (!w.has(id)) r.add(id); for (const id of h.bad||[]) if (!r.has(id)) w.add(id); } return [...w]; }
+function simPick(n){
+  // Simulacro: reparte las preguntas según el número de reactivos de cada subárea en el examen real (141).
+  const tot = Object.values(SUBS).reduce((t,v) => t + v[1], 0), out = [];
+  const bySub = {}; for (const q of shuffle(QS)) (bySub[q[1]] ||= []).push(q);
+  for (const [k,v] of Object.entries(SUBS)) out.push(...(bySub[k]||[]).splice(0, Math.round(n*v[1]/tot)));
+  const rest = shuffle(Object.values(bySub).flat());
+  while (out.length < n && rest.length) out.push(rest.pop());
+  return shuffle(out).slice(0, n);
+}
+function renderExamCfg(){
+  const nw = wrongIds().length, cnt = p => QS.filter(q => q[1].startsWith(p)).length;
+  $('examBox').innerHTML = `<h2>Examen de repaso</h2>
+  <div class="cfg">
+    <label>Qué evaluar<select id="exArea"><option value="">Simulacro EGEL: todas las áreas con su peso real</option>
+      ${Object.entries(A).map(([k,n]) => `<optgroup label="Área ${k}. ${esc(n)}"><option value="${k}">Toda el área ${k} (${cnt(k)})</option>${Object.keys(SUBS).filter(s => s[0]===k).map(s => `<option value="${s}">${esc(subLab(s))} (${cnt(s)})</option>`).join('')}</optgroup>`).join('')}
+      ${nw ? `<option value="W">Solo las que he fallado (${nw})</option>` : ''}</select></label>
+    <label>Número de preguntas<select id="exN"><option>10</option><option selected>20</option><option>40</option><option value="999">Todas</option></select></label>
+    <label>Tiempo<select id="exT"><option value="150" selected>2.5 min por pregunta (ritmo del examen real)</option><option value="120">2 min por pregunta (más presión)</option><option value="0">Sin límite</option></select></label>
+    <button class="btn" id="exGo">Empezar examen</button>
+  </div>
+  <p class="note">Como en el EGEL, cada pregunta tiene 3 opciones y se califica al final. Puedes moverte entre preguntas antes de entregar. El examen real tiene 141 preguntas de la sección disciplinar en dos sesiones.</p>`;
+  $('exGo').onclick = () => {
+    const a = $('exArea').value, n = +$('exN').value, t = +$('exT').value;
+    let pool = a === 'W' ? shuffle(QS.filter(q => wrongIds().includes(q[0]))).slice(0, n) : a ? shuffle(QS.filter(q => q[1].startsWith(a))).slice(0, n) : simPick(n);
+    if (!pool.length) return;
+    EX = { ids: pool.map(q => q[0]), ord: pool.map(q => shuffle(q[4].map((_,i) => i))), ans: pool.map(() => null), at: 0, area: a, end: t ? Date.now() + t*1000*pool.length : 0, lim: t*pool.length };
+    keepExam(); drawExam();
+    clearInterval(tick); if (EX.end) tick = setInterval(updTimer, 1000);
+  };
+}
+const qById = id => QS.find(q => q[0] === id);
+function keepExam(){ try { localStorage.setItem(KEY+'-exam2', EX ? JSON.stringify(EX) : ''); } catch(e){} }
+function fmt(s){ s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+function updTimer(){
+  if (!EX || EX.done) { clearInterval(tick); return; }
+  const left = (EX.end - Date.now())/1000, el = $('timer');
+  if (el) { el.textContent = fmt(left); el.classList.toggle('low', left < 60); }
+  if (left <= 0) finishExam();
+}
+function drawExam(){
+  if (EX.done) return drawResult();
+  const q = qById(EX.ids[EX.at]), ord = EX.ord[EX.at], answered = EX.ans.filter(x => x !== null).length;
+  $('examBox').innerHTML = `<div class="top"><span class="mut">Pregunta ${EX.at+1} de ${EX.ids.length}</span>${EX.end ? `<span class="timer" id="timer"></span>` : ''}</div>
+    <div class="prog"><i style="width:${answered/EX.ids.length*100}%"></i></div>
+    <div class="fc"><div class="tag"><span>${esc(subLab(q[1]))} · ${esc(q[2])}</span></div><div class="q">${esc(q[3])}</div>
+    <div class="opts">${ord.map((o,k) => `<button class="opt ${EX.ans[EX.at]===o?'sel':''}" data-o="${o}"><span class="l">${'ABC'[k]}</span><span>${esc(q[4][o])}</span></button>`).join('')}</div></div>
+    <div class="grade" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <button class="ghost" id="exPrev" ${EX.at?'':'disabled'}>← Anterior</button>
+      <button class="ghost" id="exNext" ${EX.at<EX.ids.length-1?'':'disabled'}>Siguiente →</button>
+      <button class="btn" id="exEnd">Entregar</button></div>
+    <p class="note">${answered} de ${EX.ids.length} contestadas.</p>
+    <div id="confirm"></div>`;
+  for (const b of $('examBox').querySelectorAll('.opt')) b.onclick = () => { EX.ans[EX.at] = +b.dataset.o; keepExam(); if (EX.at < EX.ids.length-1) EX.at++; drawExam(); };
+  $('exPrev').onclick = () => { EX.at--; drawExam(); };
+  $('exNext').onclick = () => { EX.at++; drawExam(); };
+  $('exEnd').onclick = () => {
+    const miss = EX.ans.filter(x => x === null).length;
+    if (!miss) return finishExam();
+    $('confirm').innerHTML = `<div class="item"><b>Te faltan ${miss} sin contestar. ¿Entregar de todos modos?</b><div class="grade" style="grid-template-columns:1fr 1fr"><button class="btn" id="cYes">Sí, entregar</button><button class="ghost" id="cNo">Seguir</button></div></div>`;
+    $('cYes').onclick = finishExam; $('cNo').onclick = () => { $('confirm').innerHTML = ''; };
+  };
+  updTimer();
+}
+function finishExam(){
+  clearInterval(tick);
+  const ok = [], bad = [];
+  EX.ids.forEach((id,i) => (EX.ans[i] === qById(id)[5] ? ok : bad).push(id));
+  EX.done = true; EX.res = { ok, bad, used: EX.end ? Math.min(EX.lim, EX.lim - (EX.end - Date.now())/1000) : 0 };
+  S.hist.push({ t: Date.now(), a: EX.area, n: EX.ids.length, ok, bad });
+  if (S.hist.length > 200) S.hist = S.hist.slice(-200);
+  save(); keepExam(); drawResult();
+}
+function areaBreak(ok, bad){
+  const r = {};
+  for (const id of ok) { const a = qById(id)?.[1][0]; if (a) (r[a] ||= {ok:0,n:0}), r[a].ok++, r[a].n++; }
+  for (const id of bad) { const a = qById(id)?.[1][0]; if (a) (r[a] ||= {ok:0,n:0}), r[a].n++; }
+  return r;
+}
+function drawResult(){
+  const { ok, bad, used } = EX.res, n = ok.length + bad.length, pct = Math.round(ok.length/n*100);
+  const br = areaBreak(ok, bad);
+  const weak = [...new Set(bad.map(id => { const q = qById(id); return subLab(q[1]) + ': ' + q[2]; }))];
+  $('examBox').innerHTML = `<h2>Resultado</h2><div class="res">
+    <div><div class="score" style="color:${pct>=70?'var(--ok)':pct>=50?'#e8862a':'var(--bad)'}">${pct}%</div>
+    <div>${ok.length} de ${n} correctas${used ? ' · ' + fmt(used) + ' min' : ''}</div></div>
+    ${Object.entries(br).map(([a,v]) => `<div class="ar" style="background:var(--bg)"><b>${esc(A[a])}</b><small>${v.ok}/${v.n}</small><div class="bar"><i class="${v.ok/v.n>=.7?'ok':''}" style="width:${v.ok/v.n*100}%"></i></div></div>`).join('')}
+    ${weak.length ? `<div><b>Temas a reforzar</b><div class="chips" style="margin-top:8px">${weak.map(w => `<span class="chip">${esc(w)}</span>`).join('')}</div></div>` : '<b>¡Sin errores! 🎯</b>'}
+  </div>
+  <div class="grade" style="grid-template-columns:1fr 1fr"><button class="btn" id="again">Otro examen</button>${bad.length ? '<button class="ghost" id="retry">Repetir las falladas</button>' : '<button class="ghost" id="home2">Inicio</button>'}</div>
+  <h2>Revisión</h2><div class="list">${EX.ids.map((id,i) => { const q = qById(id), a = EX.ans[i], good = a === q[5];
+    return `<div class="item"><span class="mut" style="font-size:13px">${esc(subLab(q[1]))} · ${esc(q[2])}</span><b>${i+1}. ${esc(q[3])}</b>
+      ${good ? `<span class="ok">✓ ${esc(q[4][a])}</span>` : `<span class="bad">✗ ${a === null ? 'Sin contestar' : esc(q[4][a])}</span><span class="ok">Correcta: ${esc(q[4][q[5]])}</span>`}
+      <span>${esc(q[6])}</span></div>`; }).join('')}</div>`;
+  $('again').onclick = () => { EX = null; keepExam(); renderExamCfg(); scrollTo(0,0); };
+  if ($('retry')) $('retry').onclick = () => {
+    const pool = shuffle(bad.map(qById));
+    EX = { ids: pool.map(q=>q[0]), ord: pool.map(q => shuffle(q[4].map((_,i) => i))), ans: pool.map(()=>null), at:0, area:'W', end:0, lim:0 };
+    keepExam(); drawExam(); scrollTo(0,0);
+  };
+  if ($('home2')) $('home2').onclick = () => { EX = null; keepExam(); show('home'); };
+}
+
+// ---------- progreso ----------
+function renderStats(){
+  const box = $('statsBox');
+  const seen = CARDS.filter(c => !isNew(c)).length, m = CARDS.filter(mastered).length;
+  const H = S.hist;
+  const agg = {};
+  for (const h of H) { const br = areaBreak(h.ok||[], h.bad||[]); for (const [a,v] of Object.entries(br)) { (agg[a] ||= {ok:0,n:0}); agg[a].ok += v.ok; agg[a].n += v.n; } }
+  const areasSorted = Object.entries(agg).sort((x,y) => x[1].ok/x[1].n - y[1].ok/y[1].n);
+  const topicErr = {};
+  for (const id of wrongIds()) { const q = qById(id); if (q) { const k = subLab(q[1]) + ': ' + q[2]; topicErr[k] = (topicErr[k]||0) + 1; } }
+  box.innerHTML = `<div class="areas">
+    <div class="ar"><b>Tarjetas dominadas</b><small>${m} de ${CARDS.length}</small><div class="bar"><i class="ok" style="width:${m/CARDS.length*100}%"></i></div><small style="grid-column:1/-1">${seen} vistas al menos una vez</small></div>
+    <div class="ar"><b>Exámenes hechos</b><small>${H.length}</small></div></div>
+  <h2>Aciertos por área</h2>
+  ${areasSorted.length ? `<div class="areas">${areasSorted.map(([a,v]) => `<div class="ar"><b>${esc(A[a])}</b><small>${Math.round(v.ok/v.n*100)}% (${v.ok}/${v.n})</small><div class="bar"><i class="${v.ok/v.n>=.7?'ok':''}" style="width:${v.ok/v.n*100}%"></i></div></div>`).join('')}</div>` : '<p class="mut">Haz tu primer examen para ver tus áreas fuertes y débiles.</p>'}
+  ${Object.keys(topicErr).length ? `<h2>Temas débiles</h2><p class="mut" style="margin-top:-6px">Preguntas que fallaste y aún no has acertado después.</p><div class="chips">${Object.entries(topicErr).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<span class="chip">${esc(k)} (${v})</span>`).join('')}</div>` : ''}
+  ${H.length ? `<h2>Historial</h2><div class="list">${H.slice().reverse().slice(0,20).map(h => { const p = Math.round((h.ok||[]).length/h.n*100); const d = new Date(h.t);
+    return `<div class="item" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><span>${d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})} · ${h.a==='W'?'Falladas':!h.a?'Simulacro':A[h.a]?'Área '+h.a:SUBS[h.a]?'Subárea '+h.a:'Examen'} · ${h.n} preguntas</span><b style="color:${p>=70?'var(--ok)':'var(--bad)'}">${p}%</b></div>`; }).join('')}</div>` : ''}`;
+}
+
+// ---------- eventos ----------
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => show(b.dataset.v);
+$('goStudy').onclick = () => startStudy();
+$('goExam').onclick = () => show('exam');
+$('backStudy').onclick = () => show('home');
+$('areas').onclick = e => { const b = e.target.closest('.ar'); if (!b) return; if (queue(b.dataset.a).length) startStudy(b.dataset.a); else { show('exam'); if ($('exArea')) $('exArea').value = b.dataset.a; } };
+document.addEventListener('keydown', e => {
+  if (view === 'study' && ST?.q.length) {
+    if (!ST.shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); ST.shown = true; drawStudy(); }
+    else if (ST.shown && '1234'.includes(e.key)) grade(+e.key - 1);
+  }
+});
+
+// examen en curso (sobrevive recargas)
+try { const raw = localStorage.getItem(KEY+'-exam2'); if (raw) { EX = JSON.parse(raw); if (EX && !EX.done && EX.end) tick = setInterval(updTimer, 1000); if (EX) drawExam(); } } catch(e) { EX = null; }
+renderHome();
+// Funciona sin internet cuando se instala desde GitHub Pages
+if (location.protocol === 'https:' && 'serviceWorker' in navigator && !location.hostname.endsWith('claude.ai')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

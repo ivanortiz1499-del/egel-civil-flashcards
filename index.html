@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EGEL Civil: tarjetas y exámenes</title>
+<meta name="claude:search" content="App de estudio con tarjetas de repetición espaciada y exámenes de repaso cronometrados para el EGEL de Ingeniería Civil. Se repasan fórmulas y conceptos de estructuras, geotecnia, hidráulica, vías terrestres, construcción, costos y sanitaria, y se ven resultados por área. Parecida a Anki o a un simulador de examen, con diseño de tarjetas grandes para teléfono.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#2340c8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1222);--ink:light-dark(#11131a,#eef0f7);--mut:light-dark(#5a6072,#a3a9bd);--line:light-dark(#e2e5ee,#262c44);--card:light-dark(#f4f6fb,#171c31);--pri:#2340c8;--pri2:light-dark(#2340c8,#6f86ff);--acc:#ffc928;--ok:light-dark(#127a4a,#4fd394);--bad:light-dark(#c3281e,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-stretch:80%;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select{font:16px Archivo,sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+header{background:var(--pri);color:#fff;padding:20px 16px 26px}
+header .w{display:flex;justify-content:space-between;align-items:end;gap:12px}
+header h1{font-size:clamp(30px,8vw,44px);font-weight:800}
+header p{margin:6px 0 0;opacity:.85}
+.sync{font-size:13px;opacity:.85;text-align:right}
+.w{max-width:760px;margin:0 auto}
+main{padding:16px}
+.view{display:none}.view.on{display:block}
+.big{background:var(--acc);color:#11131a;border-radius:18px;padding:20px;display:grid;gap:14px;margin-top:-30px;box-shadow:0 8px 24px #0002}
+.big .n{font-size:64px;font-weight:800;font-stretch:75%;line-height:1}
+.big .row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{background:var(--pri);color:#fff;font-weight:700}
+.big .btn{background:#11131a}
+.ghost{background:var(--card);color:var(--ink);font-weight:600}
+h2{font-size:28px;font-weight:800;margin:26px 0 12px}
+.areas{display:grid;gap:10px}
+.ar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;background:var(--card);border-radius:14px;align-items:center;text-align:left;color:var(--ink);width:100%}
+.ar b{font-weight:700}.ar small{color:var(--mut);font-size:13px}
+.bar{grid-column:1/-1;height:8px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pri2);border-radius:9px}
+.bar i.ok{background:var(--ok)}
+.flash{perspective:none;margin-top:8px}
+.fc{background:var(--card);border-radius:20px;padding:22px 20px;min-height:300px;display:flex;flex-direction:column;gap:14px;border-top:8px solid var(--pri)}
+.tag{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.q{font-size:21px;font-weight:700;line-height:1.3}
+.ans{white-space:pre-line;font-size:18px;border-top:2px dashed var(--line);padding-top:14px}
+.grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.grade button{display:grid;gap:2px;font-weight:700;padding:8px 4px;font-size:15px}
+.grade small{font-weight:400;font-size:13px;opacity:.85}
+.g0{background:var(--bad);color:#fff}.g1{background:#e8862a;color:#fff}.g2{background:var(--pri);color:#fff}.g3{background:var(--ok);color:#fff}
+.wide{width:100%;margin-top:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px}
+.mut{color:var(--mut)}
+.opts{display:grid;gap:10px;margin-top:6px}
+.opt{text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-size:17px;display:flex;gap:10px;align-items:flex-start}
+.opt .l{font-weight:800;color:var(--pri2)}
+.opt.sel{border-color:var(--pri2);background:color-mix(in srgb,var(--pri2) 12%,var(--bg))}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.timer{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--bad)}
+.cfg{display:grid;gap:14px;background:var(--card);padding:18px;border-radius:18px}
+.cfg label{display:grid;gap:6px;font-weight:600}
+.score{font-size:72px;font-weight:800;font-stretch:75%;line-height:1}
+.res{background:var(--card);border-radius:18px;padding:18px;display:grid;gap:12px}
+.list{display:grid;gap:10px}
+.item{background:var(--card);border-radius:14px;padding:14px;display:grid;gap:6px}
+.item .ok{color:var(--ok);font-weight:700}.item .bad{color:var(--bad);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:color-mix(in srgb,var(--bad) 14%,var(--bg));color:var(--ink);border-radius:99px;padding:6px 12px;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mut);font-weight:700;display:grid;justify-items:center;gap:2px;font-size:14px;padding:6px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--pri2)}
+.empty{padding:30px 10px;text-align:center;color:var(--mut)}
+.prog{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0 4px}.prog i{display:block;height:100%;background:var(--acc)}
+.note{font-size:13px;color:var(--mut);margin-top:18px}
+@media (prefers-reduced-motion:no-preference){.fc{transition:transform .15s}.fc.pop{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <div><h1>EGEL Civil</h1><p>Tarjetas y exámenes de repaso</p></div>
+  <div class="sync" id="sync">Guardado en este dispositivo</div>
+</div></header>
+
+<main class="w">
+  <!-- INICIO -->
+  <section class="view on" id="v-home">
+    <div class="big">
+      <div><div class="n" id="dueN">0</div><div id="dueTxt">tarjetas para hoy</div></div>
+      <div class="row">
+        <button class="btn" id="goStudy">Estudiar ahora</button>
+        <button class="ghost" id="goExam" style="background:#fff;color:#11131a">Hacer examen</button>
+      </div>
+    </div>
+    <h2>Por área</h2>
+    <p class="mut" style="margin-top:-6px">Toca un área para estudiar solo esa. La barra es lo que ya dominas.</p>
+    <div class="areas" id="areas"></div>
+    <p class="note" id="bankNote"></p>
+  </section>
+
+  <!-- ESTUDIAR -->
+  <section class="view" id="v-study">
+    <div class="top"><button class="ghost" id="backStudy">← Inicio</button><span class="mut" id="studyLeft"></span></div>
+    <div class="prog"><i id="studyProg" style="width:0"></i></div>
+    <div id="studyBox"></div>
+  </section>
+
+  <!-- EXAMEN -->
+  <section class="view" id="v-exam">
+    <div id="examBox"></div>
+  </section>
+
+  <!-- PROGRESO -->
+  <section class="view" id="v-stats">
+    <h2>Tu progreso</h2>
+    <div id="statsBox"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="14" height="10" rx="2"/><path d="M7 19h14V9"/></svg>Tarjetas</button>
+  <button data-v="exam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Examen</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progreso</button>
+</nav>
+
+<script>
+// Banco EGEL Plus ICIVIL, organizado según la Guía para el sustentante (diciembre 2026).
+// AREAS: 4 áreas oficiales. SUBS: subárea -> [nombre, reactivos en el examen real].
+// CARDS: [id, subárea, tema, frente, reverso]. QS: [id, subárea, tema, pregunta, [3 opciones], índice correcto, explicación].
+const AREAS = {"1": "Construcción y administración", "2": "Estructuras y geotecnia", "3": "Hidráulica e hidrología", "4": "Vías terrestres y topografía"};
+const SUBS = {"1.1": ["Clasificación de materiales de construcción", 10], "1.2": ["Procesos de construcción", 10], "1.3": ["Determinación de costos", 10], "1.4": ["Administración de la construcción", 10], "2.1": ["Elementos mecánicos y resistencia de materiales", 10], "2.2": ["Dimensionamiento de elementos estructurales", 9], "2.3": ["Suelos y cimentaciones", 10], "3.1": ["Agua potable y alcantarillado", 15], "3.2": ["Hidráulica e hidrología superficial", 16], "3.3": ["Instalaciones hidráulicas y sanitarias", 10], "4.1": ["Proyecto geométrico de carreteras", 11], "4.2": ["Pavimentos rígidos y flexibles", 11], "4.3": ["Levantamientos topográficos", 9]};
+const CARDS = [
+["c4", "1.1", "Concreto", "Prueba de revenimiento.", "Mide la consistencia y trabajabilidad del concreto fresco con el cono de Abrams."],
+["c5", "1.1", "Concreto", "¿Qué es f'c y cómo se mide?", "Resistencia especificada a compresión a los 28 días, con cilindros de 15 × 30 cm."],
+["c6", "1.1", "Concreto", "Ley de Abrams (relación agua/cemento).", "A menor relación a/c, mayor resistencia y durabilidad (con concreto bien compactado)."],
+["c7", "1.1", "Concreto", "Objetivo del curado del concreto.", "Mantener humedad y temperatura para que el cemento se hidrate. Evita grietas por contracción y pérdida de resistencia."],
+["m1", "1.1", "Cemento", "Tipos de cemento según NMX-C-414 y significado de la clase resistente.", "CPO ordinario, CPP puzolánico, CPEG con escoria granulada, CPC compuesto, CPS con humo de sílice, CEG de escoria.\nClase 20, 30, 40 = resistencia mínima en MPa a 28 días; \"R\" = resistencia rápida (alta resistencia inicial).\nCaracterísticas especiales: RS resistente a sulfatos, BRA baja reactividad álcali-agregado, BCH bajo calor de hidratación, B blanco."],
+["m2", "1.1", "Agregados", "Agregado fino y agregado grueso para concreto.", "Fino (arena): pasa la malla No. 4 (4.75 mm). Módulo de finura usual 2.3 a 3.1.\nGrueso (grava): queda retenido en la malla No. 4."],
+["m3", "1.1", "Aditivos", "Tipos de aditivos para concreto.", "Acelerantes, retardantes (clima caluroso o transporte largo), reductores de agua o plastificantes, superplastificantes (fluidez sin más agua) e inclusores de aire (resistencia a congelación)."],
+["m4", "1.1", "Acero", "Esfuerzo de fluencia de aceros estructurales comunes.", "ASTM A36: Fy = 2530 kg/cm² (36 ksi).\nASTM A572 Gr. 50: Fy = 3515 kg/cm² (50 ksi).\nVarilla de refuerzo grado 42: fy = 4200 kg/cm²."],
+["m5", "1.1", "Acero", "Número de varilla: diámetro y área.", "El número es el diámetro en octavos de pulgada.\n#3 = 3/8\" (9.5 mm) 0.71 cm²; #4 = 1/2\" 1.27 cm²; #5 = 5/8\" 1.99 cm²; #6 = 3/4\" 2.87 cm²; #8 = 1\" 5.07 cm²."],
+["m6", "1.1", "Mampostería", "Mampostería confinada.", "Muros de tabique o block confinados por castillos (verticales) y dalas o cadenas (horizontales) de concreto reforzado. Es el sistema más usado en vivienda en México."],
+["pr1", "1.2", "Cimbra", "Cimbra y descimbrado.", "Molde temporal (madera, metálica, plástica) que da forma al concreto. Se retiran primero las caras laterales; los fondos de losas y trabes solo cuando el concreto alcanza la resistencia o el tiempo especificados."],
+["pr2", "1.2", "Secuencia", "Secuencia general de construcción de un edificio.", "Preliminares (limpieza, trazo y nivelación) → excavación → cimentación → estructura → muros → instalaciones → acabados → limpieza y entrega."],
+["pr3", "1.2", "Catálogo", "Partidas típicas de un catálogo de conceptos de edificación.", "Preliminares, cimentación (zapatas, contratrabes, dados), estructura (columnas, trabes, losas), albañilería (muros, castillos, aplanados), instalaciones y acabados."],
+["pr4", "1.2", "Concreto", "Colocación del concreto: vibrado y segregación.", "El vibrado elimina el aire atrapado y consolida el concreto. Para evitar segregación se limita la altura de caída libre (alrededor de 1.5 m) o se usan trompas o bombeo."],
+["pr5", "1.2", "Concreto", "Control de calidad del concreto en obra.", "Revenimiento por cada entrega (olla) y muestreo de cilindros para ensaye a compresión (7, 14 y 28 días)."],
+["c8", "1.3", "Maquinaria", "Rendimiento de maquinaria.", "Producción = capacidad por ciclo × ciclos por hora × factor de eficiencia (× factores de llenado o abundamiento)."],
+["c9", "1.3", "Costos", "Integración del precio unitario.", "PU = costo directo + indirectos + financiamiento + utilidad + cargos adicionales."],
+["c10", "1.3", "Costos", "Componentes del costo directo.", "Materiales, mano de obra, maquinaria y equipo, y herramienta menor."],
+["c11", "1.3", "Costos", "Factor de salario real (FSR).", "Relaciona lo que se paga al trabajador en el año (incluyendo prestaciones, IMSS, INFONAVIT, días no laborados) con los días efectivamente trabajados."],
+["co1", "1.3", "Costos", "Costo horario de maquinaria: cargos que lo forman.", "Fijos: depreciación, inversión, seguros y mantenimiento.\nPor consumos: combustible, lubricantes, llantas y piezas especiales.\nPor operación: salario del operador."],
+["co2", "1.3", "Costos", "Costos indirectos.", "Gastos que no se aplican a un concepto en particular: administración de oficina central y de campo (personal técnico, oficinas, fianzas, seguros, vigilancia)."],
+["co3", "1.3", "Costos", "Cargo por financiamiento.", "Costo del dinero que el contratista pone por el desfase entre lo que gasta y lo que cobra (anticipos y estimaciones)."],
+["co4", "1.3", "Costos", "Anticipo en obra pública (LOPSRM).", "Se puede otorgar hasta 30% del monto del contrato para el inicio de los trabajos y la compra de materiales, garantizado con fianza por el total del anticipo."],
+["co5", "1.3", "Costos", "Generadores de obra.", "Hojas de cálculo de cantidades (volúmenes, áreas, piezas) por concepto. Sustentan el presupuesto y las estimaciones."],
+["c1", "1.4", "Programación", "Ruta crítica (CPM).", "Secuencia de actividades con holgura total cero. Define la duración mínima del proyecto: si una se retrasa, se retrasa todo."],
+["c2", "1.4", "Programación", "Holgura total de una actividad.", "HT = inicio tardío − inicio temprano = terminación tardía − terminación temprana."],
+["c3", "1.4", "Programación", "PERT: tiempo esperado y varianza.", "te = (a + 4m + b)/6 ; σ² = ((b − a)/6)²\n(a optimista, m más probable, b pesimista)."],
+["c12", "1.4", "Normatividad", "Procedimientos de contratación en la LOPSRM.", "Licitación pública (la regla), invitación a cuando menos tres personas y adjudicación directa (excepciones)."],
+["c13", "1.4", "Normatividad", "Estimaciones de obra en la LOPSRM.", "Pago de los trabajos ejecutados, con periodo no mayor a un mes."],
+["c14", "1.4", "Normatividad", "Bitácora de obra.", "Instrumento legal de comunicación entre la dependencia (residente) y el contratista (superintendente). Es obligatoria en obra pública."],
+["p1", "1.4", "Ingeniería económica", "Valor presente neto (VPN).", "VPN = Σ FNt/(1+i)ᵗ − inversión inicial.\nSe acepta si VPN > 0 a la tasa mínima (TMAR)."],
+["p2", "1.4", "Ingeniería económica", "Tasa interna de retorno (TIR).", "La tasa que hace VPN = 0. Se acepta el proyecto si TIR > TMAR."],
+["p3", "1.4", "Ingeniería económica", "Relación beneficio/costo.", "B/C = VP beneficios / VP costos. Conviene si B/C > 1."],
+["p4", "1.4", "Ingeniería económica", "Valor futuro e interés compuesto.", "F = P·(1 + i)ⁿ."],
+["p5", "1.4", "Ingeniería económica", "Anualidad equivalente a un valor presente.", "A = P·i(1+i)ⁿ/((1+i)ⁿ − 1)."],
+["p6", "1.4", "Ingeniería económica", "Depreciación en línea recta.", "D = (costo inicial − valor de rescate)/vida útil."],
+["p7", "1.4", "Planeación", "Estudios de factibilidad de un proyecto.", "Técnica, económica, financiera, legal, social y ambiental."],
+["p8", "1.4", "Ambiental", "Manifestación de Impacto Ambiental (MIA).", "Estudio que se presenta ante la SEMARNAT según la LGEEPA antes de ejecutar obras que puedan afectar el ambiente."],
+["ad1", "1.4", "Control", "Curva S.", "Gráfica del avance acumulado (físico o financiero) contra el tiempo. Se compara lo programado con lo real para controlar la obra."],
+["ad2", "1.4", "Seguridad", "Norma de seguridad en obras de construcción.", "NOM-031-STPS-2011: condiciones de seguridad y salud en el trabajo en obras de construcción."],
+["ad3", "1.4", "Normatividad", "Garantías en un contrato de obra pública (LOPSRM).", "Garantía de anticipo (100% del anticipo), garantía de cumplimiento y garantía por vicios ocultos al terminar la obra (12 meses)."],
+["e1", "2.1", "Vigas", "Viga simplemente apoyada con carga uniforme w y claro L: ¿momento y cortante máximos?", "M máx = wL²/8 al centro del claro.\nV máx = wL/2 en los apoyos."],
+["e2", "2.1", "Vigas", "Viga simplemente apoyada con carga puntual P al centro: ¿momento máximo y deflexión máxima?", "M máx = PL/4.\nδ máx = PL³/(48EI)."],
+["e3", "2.1", "Deflexiones", "Deflexión máxima de una viga simplemente apoyada con carga uniforme w.", "δ máx = 5wL⁴/(384EI), al centro del claro."],
+["e4", "2.1", "Vigas", "Voladizo de longitud L con carga uniforme w: ¿momento en el empotramiento y deflexión en el extremo?", "M = wL²/2.\nδ = wL⁴/(8EI)."],
+["e5", "2.1", "Vigas", "Voladizo con carga puntual P en el extremo libre: ¿momento en el empotramiento y deflexión?", "M = PL.\nδ = PL³/(3EI)."],
+["e6", "2.1", "Vigas", "Viga doblemente empotrada con carga uniforme w: ¿momentos en extremos y al centro?", "Extremos: −wL²/12.\nCentro: +wL²/24."],
+["e7", "2.1", "Isostática", "Grado de indeterminación de una armadura plana.", "GI = m + r − 2j\n(m barras, r reacciones, j nudos).\n0 = isostática, >0 = hiperestática, <0 = inestable."],
+["e8", "2.1", "Columnas", "Carga crítica de Euler y factores K de longitud efectiva.", "Pcr = π²EI/(KL)².\nK: articulada-articulada 1.0; empotrada-libre 2.0; empotrada-articulada 0.7; empotrada-empotrada 0.5."],
+["e9", "2.1", "Esfuerzos", "Esfuerzo normal por flexión en una viga.", "σ = M·c/I = M/S\n(c distancia al eje neutro, S módulo de sección)."],
+["e10", "2.1", "Propiedades", "Momento de inercia de un rectángulo b × h respecto a su eje centroidal horizontal.", "I = b·h³/12.\nMódulo de sección S = b·h²/6."],
+["e15", "2.1", "Hiperestática", "Método de Cross: rigidez y factor de transporte de una barra prismática.", "Extremo lejano empotrado: k = 4EI/L, factor de transporte 1/2.\nExtremo lejano articulado: k = 3EI/L, factor de transporte 0."],
+["es1", "2.1", "Isostática", "Grado de indeterminación de un marco plano.", "GI = 3m + r − 3j (m barras, r reacciones, j nudos).\nVigas: GI = r − 3 (sin articulaciones internas)."],
+["es2", "2.1", "Esfuerzos", "Esfuerzo cortante en vigas.", "τ = V·Q/(I·b).\nSección rectangular: τ máx = 1.5·V/A, en el eje neutro."],
+["es3", "2.1", "Esfuerzos", "Ley de Hooke y deformación axial.", "σ = E·ε ; δ = P·L/(A·E)."],
+["es4", "2.1", "Vigas", "Relaciones entre carga, cortante y momento.", "dV/dx = −w ; dM/dx = V.\nEl momento es máximo donde el cortante vale cero."],
+["es5", "2.1", "Acciones", "Combinación de cargas gravitacionales (NTC CDMX).", "Cargas muertas y vivas: factores 1.3 CM + 1.5 CV.\nCon sismo o viento (accidental) el factor es 1.1."],
+["es6", "2.1", "Estructuración", "Errores comunes de estructuración.", "Planta baja débil (piso suave), columna corta por muros a media altura, irregularidad en planta o elevación, torsión por excentricidad de rigideces, golpeteo con edificios vecinos."],
+["e11", "2.2", "Concreto", "Módulo de elasticidad del concreto según ACI 318.", "Ec ≈ 4700√f'c (MPa), aprox. 15,100√f'c (kg/cm²).\nLas NTC de la CDMX dan valores propios según el tipo de agregado."],
+["e12", "2.2", "Acero", "Valores típicos del acero de refuerzo: fy y Es.", "fy = 4200 kg/cm² (≈ 420 MPa).\nEs ≈ 2 × 10⁶ kg/cm² (≈ 200 GPa)."],
+["e13", "2.2", "Concreto", "¿Qué es una falla dúctil (subreforzada) en una viga de concreto reforzado y por qué se busca?", "El acero en tensión fluye antes de que el concreto se aplaste. Da aviso (grietas y deflexiones grandes) antes del colapso. Por eso se limita la cuantía máxima de acero."],
+["e14", "2.2", "Concreto", "Bloque equivalente de esfuerzos de Whitney.", "Esfuerzo uniforme 0.85 f'c en una profundidad a = β₁·c (c = profundidad del eje neutro)."],
+["e16", "2.2", "Sismo", "¿Qué representa el factor de comportamiento sísmico Q?", "Reduce las fuerzas sísmicas de diseño según la ductilidad y capacidad de disipar energía de la estructura. Mayor Q exige mayor detallado dúctil."],
+["dm1", "2.2", "Concreto", "Momento resistente de una viga rectangular simplemente armada.", "a = As·fy/(0.85·f'c·b)\nMR = FR·As·fy·(d − a/2), con FR = 0.9."],
+["dm2", "2.2", "Acero", "Resistencia de un miembro de acero en tensión.", "Fluencia en área total: Rt = 0.9·At·Fy.\nFractura en área neta efectiva: Rt = 0.75·Ae·Fu. Rige la menor."],
+["dm3", "2.2", "Acero", "Relación de esbeltez de miembros de acero.", "KL/r. Límite recomendado: 200 en compresión y 300 en tensión."],
+["dm4", "2.2", "Concreto", "Acero mínimo por flexión (NTC CDMX).", "As mín = (0.7·√f'c/fy)·b·d (kg/cm²)."],
+["g1", "2.3", "Relaciones volumétricas", "Relación de vacíos (e) y porosidad (n). ¿Cómo se relacionan?", "e = Vv/Vs ; n = Vv/V.\nn = e/(1+e) ; e = n/(1−n)."],
+["g2", "2.3", "Relaciones volumétricas", "Relación entre saturación, humedad y relación de vacíos.", "S·e = w·Gs.\nSuelo saturado (S = 1): e = w·Gs."],
+["g3", "2.3", "Plasticidad", "Límites de Atterberg e índice plástico.", "LL límite líquido, LP límite plástico, LC límite de contracción.\nIP = LL − LP."],
+["g4", "2.3", "Clasificación", "SUCS: ¿cuándo un suelo es grueso o fino, y qué significan las letras?", "Fino si más del 50% pasa la malla No. 200 (0.075 mm).\nG grava, S arena, M limo, C arcilla, O orgánico, Pt turba; W bien graduado, P mal graduado, L baja plasticidad (LL<50), H alta (LL>50)."],
+["g5", "2.3", "Esfuerzos", "Principio de esfuerzo efectivo de Terzaghi.", "σ' = σ − u\n(esfuerzo total menos presión de poro)."],
+["g6", "2.3", "Flujo", "Ley de Darcy.", "v = k·i ; Q = k·i·A\n(k permeabilidad, i gradiente hidráulico)."],
+["g7", "2.3", "Granulometría", "Coeficientes de uniformidad y curvatura. ¿Cuándo es bien graduado?", "Cu = D60/D10 ; Cc = D30²/(D10·D60).\nBien graduado: grava Cu > 4, arena Cu > 6, y 1 ≤ Cc ≤ 3."],
+["g8", "2.3", "Resistencia", "Criterio de falla de Mohr-Coulomb.", "τ = c + σ'·tan φ\n(c cohesión, φ ángulo de fricción interna)."],
+["g9", "2.3", "Compactación", "Grado de compactación.", "GC = γd campo / γd máx (laboratorio) × 100.\nLa prueba Proctor da γd máx y humedad óptima."],
+["g10", "2.3", "Consolidación", "Asentamiento por consolidación primaria de arcilla normalmente consolidada.", "Sc = Cc·H/(1+e₀) · log(σ'f/σ'₀)."],
+["g11", "2.3", "Empujes", "Coeficientes de empuje activo y pasivo de Rankine (suelo granular, muro liso).", "Ka = tan²(45° − φ/2)\nKp = tan²(45° + φ/2)."],
+["g12", "2.3", "Exploración", "Prueba de penetración estándar (SPT).", "N = golpes para hincar 30 cm el penetrómetro, con martinete de 63.5 kg cayendo 76 cm (después de 15 cm de asentamiento)."],
+["g13", "2.3", "Cimentaciones", "Ecuación de capacidad de carga de Terzaghi (cimiento corrido).", "qu = c·Nc + q·Nq + 0.5·γ·B·Nγ\n(q = γ·Df sobrecarga al nivel de desplante)."],
+["g14", "2.3", "Flujo", "Gradiente hidráulico crítico (ebullición o tubificación).", "icr = γ'/γw = (Gs − 1)/(1 + e) ≈ 1."],
+["ci1", "2.3", "Cimentaciones", "Tipos de cimentación.", "Superficiales: zapatas aisladas, corridas, losa de cimentación.\nProfundas: pilotes (de punta o de fricción), pilas y cajones (compensadas)."],
+["ci2", "2.3", "Cimentaciones", "Dimensionamiento preliminar de una zapata.", "qa = qu/FS (FS ≈ 3).\nÁrea = carga de servicio / qa."],
+["ci3", "2.3", "Taludes", "Estabilidad de taludes.", "FS = resistencia al corte / esfuerzo actuante. Métodos: Fellenius, Bishop.\nEstabilización: abatir la pendiente, bermas, drenaje, anclas, muros, vegetación."],
+["ci4", "2.3", "Pruebas", "Pruebas de laboratorio de mecánica de suelos y para qué sirven.", "Triaxial (UU, CU, CD): c y φ. Compresión simple: qu = 2c en arcillas. Corte directo: c y φ. Consolidación (edómetro): Cc, cv, σ'p. Permeámetro: k."],
+["ci5", "2.3", "Empujes", "Empuje activo total sobre un muro (Rankine, relleno sin cohesión).", "Ea = ½·Ka·γ·H², aplicado a H/3 desde la base."],
+["s1", "3.1", "Agua potable", "Gasto medio diario de agua potable.", "Qmed = P·D/86,400 (L/s)\n(P habitantes, D dotación en L/hab/día)."],
+["s2", "3.1", "Agua potable", "Gastos máximo diario y máximo horario (MAPAS CONAGUA).", "QMD = CVd·Qmed (CVd = 1.40).\nQMH = CVh·QMD (CVh = 1.55)."],
+["s3", "3.1", "Alcantarillado", "Coeficiente de Harmon.", "M = 1 + 14/(4 + √P), con P en miles de habitantes.\nQmáx instantáneo = M·Qmed."],
+["s4", "3.1", "Alcantarillado", "Aportación de aguas residuales.", "Se toma como un porcentaje de la dotación de agua potable, típicamente 75% (MAPAS)."],
+["s5", "3.1", "Calidad del agua", "DBO₅.", "Demanda bioquímica de oxígeno: oxígeno que consumen los microorganismos al degradar materia orgánica en 5 días a 20 °C."],
+["s6", "3.1", "Tratamiento", "Niveles de tratamiento de aguas residuales.", "Preliminar (rejillas, desarenador), primario (sedimentación), secundario (biológico: lodos activados, filtros percoladores), terciario (remoción de nutrientes, desinfección)."],
+["s7", "3.1", "Normatividad", "Normas de agua potable y de descargas.", "NOM-127-SSA1: calidad del agua para uso y consumo humano.\nNOM-001-SEMARNAT: descargas a cuerpos receptores nacionales."],
+["s8", "3.1", "Potabilización", "Coagulación y floculación.", "Coagulación: se desestabilizan los coloides con un coagulante (p. ej. sulfato de aluminio).\nFloculación: agitación lenta para formar flóculos que sedimenten."],
+["s9", "3.1", "Potabilización", "Cloro residual libre en la red de agua potable.", "Entre 0.2 y 1.5 mg/L (NOM-127-SSA1)."],
+["ap1", "3.1", "Población", "Métodos de proyección de población.", "Aritmético: Pf = Pa + r·t.\nGeométrico: Pf = Pa·(1 + i)ⁿ.\nTambién mínimos cuadrados y crecimiento logístico."],
+["ap2", "3.1", "Sistema", "Componentes de un sistema de agua potable.", "Captación → conducción → potabilización → regularización (tanque) → distribución (red) → tomas domiciliarias."],
+["ap3", "3.1", "Regularización", "Capacidad del tanque de regularización (MAPAS).", "V = C·QMD, con C = 11 para suministro de 24 h (V en m³, QMD en L/s)."],
+["ap4", "3.1", "Fallas", "Fallas típicas en sistemas de agua potable y alcantarillado.", "Agua potable: fugas, presiones bajas o excesivas, golpe de ariete, aire atrapado.\nAlcantarillado: azolve, infiltración, conexiones ilícitas de pluvial, corrosión por H₂S."],
+["ap5", "3.1", "Alcantarillado", "Velocidades permisibles en alcantarillado.", "Mínima del orden de 0.3 m/s para evitar azolve; máxima alrededor de 5 m/s según el material, para evitar erosión."],
+["h1", "3.2", "Fundamentos", "Ecuación de continuidad.", "Q = A₁V₁ = A₂V₂ (flujo incompresible y permanente)."],
+["h2", "3.2", "Fundamentos", "Ecuación de Bernoulli (con pérdidas).", "z₁ + p₁/γ + V₁²/2g = z₂ + p₂/γ + V₂²/2g + hf."],
+["h3", "3.2", "Tuberías", "Número de Reynolds y régimen de flujo en tuberías.", "Re = V·D/ν.\nLaminar Re < 2000; transición 2000–4000; turbulento Re > 4000."],
+["h4", "3.2", "Tuberías", "Ecuación de Darcy-Weisbach.", "hf = f·(L/D)·V²/2g.\nFlujo laminar: f = 64/Re."],
+["h5", "3.2", "Canales", "Fórmula de Manning (SI).", "V = (1/n)·R^(2/3)·S^(1/2) ; R = A/P (área/perímetro mojado)."],
+["h6", "3.2", "Canales", "Número de Froude e interpretación.", "Fr = V/√(g·y).\nFr < 1 subcrítico (lento), = 1 crítico, > 1 supercrítico (rápido)."],
+["h7", "3.2", "Canales", "Tirante crítico en canal rectangular.", "yc = (q²/g)^(1/3), con q = Q/b.\nEnergía mínima Emín = 1.5·yc."],
+["h8", "3.2", "Canales", "Tirantes conjugados del salto hidráulico (canal rectangular).", "y₂/y₁ = ½·(√(1 + 8Fr₁²) − 1)."],
+["h9", "3.2", "Hidrostática", "Presión hidrostática y empuje sobre superficie plana.", "p = γ·h.\nF = γ·hc·A (hc profundidad del centroide)."],
+["h10", "3.2", "Hidrostática", "Principio de Arquímedes.", "Empuje = γ líquido × volumen sumergido."],
+["h11", "3.2", "Estructuras hidráulicas", "Gasto en un orificio y en un vertedor rectangular.", "Orificio: Q = Cd·A·√(2gh).\nVertedor: Q = C·L·H^(3/2) (Francis sin contracciones, C ≈ 1.84 en SI)."],
+["h12", "3.2", "Hidrología", "Método racional para gasto pico.", "Q = 0.278·C·i·A\n(Q m³/s, i mm/h, A km², C coeficiente de escurrimiento)."],
+["h13", "3.2", "Tuberías", "Golpe de ariete: sobrepresión de Joukowsky.", "Δp = ρ·c·ΔV (cierre rápido; c celeridad de la onda)."],
+["h14", "3.2", "Bombas", "Potencia de una bomba.", "P = γ·Q·H/η (W, con γ en N/m³)."],
+["hi1", "3.2", "Hidrología", "Periodo de retorno y riesgo.", "Tr = 1/P(excedencia anual).\nProbabilidad de que ocurra al menos una vez en n años: R = 1 − (1 − 1/Tr)ⁿ."],
+["hi2", "3.2", "Hidrología", "Características fisiográficas de una cuenca.", "Área, forma, pendiente y longitud del cauce principal, densidad de drenaje y tiempo de concentración (p. ej. Kirpich: tc = 0.000325·L^0.77/S^0.385, en h, con L en m)."],
+["hi3", "3.2", "Hidrología", "Métodos para la precipitación media en una cuenca.", "Promedio aritmético, polígonos de Thiessen (promedio pesado por área) e isoyetas."],
+["hi4", "3.2", "Canales", "Coeficientes n de Manning típicos.", "PVC 0.009–0.010; concreto 0.013–0.015; mampostería 0.017–0.025; tierra limpia 0.022–0.030; tierra con vegetación 0.030 o más."],
+["hi5", "3.2", "Hidrostática", "Centro de presiones en una pared vertical rectangular con el borde superior en la superficie.", "F = γ·(H/2)·A, aplicada a 2H/3 de profundidad."],
+["in1", "3.3", "Hidráulica", "Instalación hidráulica de una edificación.", "Toma domiciliaria → medidor → cisterna → bomba → tinaco o tanque elevado (o hidroneumático) → red de distribución a los muebles."],
+["in2", "3.3", "Hidráulica", "Método de Hunter.", "Asigna unidades mueble a cada mueble sanitario y obtiene el gasto probable de diseño de la tubería."],
+["in3", "3.3", "Sanitaria", "Trampa (sifón) y ventilación sanitaria.", "La trampa deja un sello hidráulico que impide el paso de gases del drenaje.\nLa ventilación evita el sifonaje que rompería ese sello y equilibra presiones."],
+["in4", "3.3", "Simbología", "Abreviaturas comunes en planos hidrosanitarios.", "BAN: bajada de aguas negras. BAP: bajada de aguas pluviales. TV: tubo de ventilación. AF/AC: agua fría/caliente. R: registro."],
+["in5", "3.3", "Sanitaria", "Pendiente de tuberías de desagüe dentro de una edificación.", "Del orden de 1% a 2% en ramales horizontales, para que el agua arrastre los sólidos."],
+["v1", "4.1", "Geometría", "Distancia de visibilidad de parada.", "Dp = V·t/3.6 + V²/(254·(f ± p))\n(V km/h, t reacción ≈ 2.5 s, f fricción, p pendiente)."],
+["v2", "4.1", "Geometría", "Radio mínimo de curva horizontal.", "R = V²/(127·(e + f))\n(V km/h, e sobreelevación, f fricción lateral)."],
+["v3", "4.1", "Geometría", "Grado de curvatura (cuerda de 20 m, práctica SCT).", "G = 1145.92/R (grados)."],
+["v4", "4.1", "Geometría", "Elementos de la curva circular simple.", "ST = R·tan(Δ/2)\nLC = π·R·Δ/180 = 20·Δ/G\nE = R·(sec(Δ/2) − 1)."],
+["v7", "4.1", "Tránsito", "TDPA y eje equivalente.", "TDPA: tránsito diario promedio anual.\nEje equivalente (ESAL): eje sencillo de 8.2 t (18 kips) para el diseño de pavimentos (AASHTO)."],
+["v8", "4.1", "Geometría", "Longitud de curva vertical.", "L = K·A\n(A diferencia algebraica de pendientes en %, K parámetro según velocidad y visibilidad)."],
+["v9", "4.1", "Terracerías", "¿Para qué sirve el diagrama (curva) de masas?", "Para compensar cortes y terraplenes y calcular los acarreos. Sus ordenadas son los volúmenes acumulados."],
+["v10", "4.1", "Terracerías", "Coeficiente de abundamiento.", "Factor de aumento del volumen de un material al excavarlo (suelto) respecto a su volumen en banco."],
+["v11", "4.1", "Geometría", "Espiral de transición (clotoide).", "R·L = A² (parámetro constante). Permite pasar gradualmente de tangente a curva y desarrollar la sobreelevación."],
+["v12", "4.1", "Tránsito", "Niveles de servicio (HCM).", "De A (flujo libre) a F (flujo forzado, congestionado)."],
+["v14", "4.1", "Geometría", "Sobreelevación (peralte) máxima usual en carreteras mexicanas.", "Hasta 10% (0.10) en carreteras rurales según el Manual de Proyecto Geométrico SCT; menor en zonas urbanas o con hielo."],
+["v15", "4.1", "Geometría", "Pendiente gobernadora y pendiente máxima.", "Gobernadora: pendiente media que puede sostenerse en tramos largos según el tipo de terreno y carretera.\nMáxima: la mayor permitida en tramos cortos."],
+["v16", "4.1", "Geometría", "Curvas verticales en cresta y en columpio: ¿qué rige su longitud?", "Cresta: la distancia de visibilidad de parada (o rebase).\nColumpio: la visibilidad nocturna con los faros y la comodidad."],
+["v17", "4.1", "Terracerías", "Volumen entre dos secciones transversales (promedio de áreas extremas).", "V = (A₁ + A₂)/2 · d\n(d distancia entre estaciones)."],
+["v18", "4.1", "Terracerías", "Cadenamiento o estación.", "Distancia acumulada sobre el eje: 1+250.00 significa 1,250 m desde el origen."],
+["v21", "4.1", "Drenaje", "Obras de drenaje en carreteras.", "Longitudinal: cunetas, contracunetas, bordillos, lavaderos.\nTransversal: alcantarillas (tubos, cajones, bóvedas) y puentes."],
+["v22", "4.1", "Tránsito", "Volumen horario de proyecto (VHP).", "Se toma como un porcentaje del TDPA (típicamente la 30ª hora máxima del año, alrededor de 12–18% del TDPA en carreteras rurales)."],
+["v23", "4.1", "Ferrocarriles", "Partes de la vía férrea.", "Rieles, durmientes, balasto y subbalasto sobre la plataforma (terracería). Escantillón estándar 1.435 m."],
+["v24", "4.1", "Geometría", "Ampliación en curvas.", "Ensanche del carril en curvas cerradas porque los vehículos ocupan más ancho al girar."],
+["se1", "4.1", "Señalamiento", "Clasificación del señalamiento vertical (Manual SICT).", "Preventivas: rombo con fondo amarillo.\nRestrictivas: fondo blanco con anillo y símbolo rojo (el ALTO es octágono rojo).\nInformativas: identificación, destino, recomendación, servicios y turísticas."],
+["se2", "4.1", "Señalamiento", "Señalamiento horizontal.", "Rayas (central, en orilla, de carril), marcas en el pavimento, botones reflejantes e indicadores de alineamiento."],
+["se3", "4.1", "Trazo", "Línea a pelo de tierra.", "Trazo preliminar sobre curvas de nivel con la pendiente gobernadora: abertura del compás = equidistancia/pendiente."],
+["v5", "4.2", "Pavimentos", "Capas de un pavimento flexible, de arriba hacia abajo.", "Carpeta asfáltica → base → subbase → subrasante → cuerpo de terraplén / terreno natural."],
+["v6", "4.2", "Pavimentos", "Valor relativo de soporte (VRS o CBR).", "Resistencia a la penetración del suelo comparada con una piedra triturada patrón, en %.\nA 2.54 mm el patrón es 70.3 kg/cm² (1000 psi)."],
+["v13", "4.2", "Pavimentos", "Pavimento rígido: ¿qué propiedad del concreto rige su diseño?", "El módulo de ruptura (MR), resistencia a la tensión por flexión de las losas."],
+["v19", "4.2", "Pavimentos", "Riego de impregnación y riego de liga.", "Impregnación: asfalto rebajado sobre la base granular para impermeabilizarla y ligarla.\nLiga: emulsión entre capas asfálticas para pegarlas."],
+["v20", "4.2", "Pavimentos", "Fallas típicas de pavimento flexible.", "Piel de cocodrilo (fatiga), roderas (deformación permanente), baches, agrietamiento longitudinal y transversal, desprendimiento, exudación."],
+["pa1", "4.2", "Pruebas", "Pruebas a materiales para pavimentos.", "Granulometría, límites de Atterberg, VRS, compactación (Proctor o AASHTO), desgaste Los Ángeles (abrasión), equivalente de arena (finos plásticos), Marshall (mezcla asfáltica: estabilidad y flujo)."],
+["pa2", "4.2", "Mezclas", "Diseño de mezclas asfálticas.", "Métodos Marshall o Superpave. Se cuida el contenido de asfalto y los vacíos de aire (del orden de 3% a 5%)."],
+["pa3", "4.2", "Rígidos", "Juntas y acero en pavimentos rígidos.", "Juntas de contracción, de expansión o aislamiento y de construcción.\nPasajuntas: transfieren carga entre losas. Barras de amarre: mantienen unidas losas contiguas."],
+["pa4", "4.2", "Rígidos", "Módulo de reacción k.", "Propiedad del apoyo (subrasante o subbase) para diseñar pavimentos rígidos con la teoría de Westergaard; se obtiene con prueba de placa."],
+["to1", "4.3", "Rumbos y azimuts", "Rumbo y azimut: definición y conversión.", "Azimut: 0° a 360° desde el norte en sentido horario.\nRumbo: 0° a 90° desde N o S hacia E u O.\nNE: Az = R. SE: Az = 180° − R. SW: Az = 180° + R. NW: Az = 360° − R."],
+["to2", "4.3", "Poligonales", "Suma de ángulos de una poligonal cerrada de n lados.", "Interiores: 180°·(n − 2).\nExteriores: 180°·(n + 2)."],
+["to3", "4.3", "Poligonales", "Proyecciones de un lado.", "ΔX (este) = L·sen Az ; ΔY (norte) = L·cos Az."],
+["to4", "4.3", "Poligonales", "Error de cierre lineal y precisión.", "Ec = √((ΣΔX)² + (ΣΔY)²).\nPrecisión = 1 : (perímetro/Ec)."],
+["to5", "4.3", "Áreas", "Área de un polígono por coordenadas.", "A = ½·|Σ(xᵢ·yᵢ₊₁ − xᵢ₊₁·yᵢ)| (método de Gauss o de productos cruzados)."],
+["to6", "4.3", "Curvas de nivel", "Propiedades de las curvas de nivel.", "Equidistancia constante. Curvas juntas = pendiente fuerte, separadas = suave. No se cruzan ni se dividen. Cerradas concéntricas: cerro o depresión."],
+["to7", "4.3", "Nivelación", "Nivelación diferencial.", "Altura de instrumento = cota conocida + lectura atrás.\nCota nueva = altura de instrumento − lectura adelante."],
+["to8", "4.3", "Poligonales", "Tolerancia de cierre angular, primer orden (CFE 10100-66).", "T = 2\"·√n (n vértices). Si el error angular es menor o igual, se compensa repartiéndolo entre los ángulos."]
+];
+const QS = [
+["qc3", "1.1", "Concreto", "La prueba de revenimiento mide:", ["La resistencia a compresión", "La consistencia o trabajabilidad del concreto fresco", "El contenido de aire"], 1, "Se hace con el cono de Abrams en concreto fresco."],
+["qc4", "1.1", "Concreto", "Al aumentar la relación agua/cemento, la resistencia del concreto:", ["Aumenta", "Disminuye", "No cambia"], 1, "Ley de Abrams: más agua por unidad de cemento, menos resistencia."],
+["gq4", "1.1", "Ejemplo de la guía CENEVAL · Relación de elementos", "Detalle de columna de concreto reforzado. Relacione: 1. Concreto, 2. Acero de refuerzo con a) fluencia 2300 kg/cm², b) fluencia 4200 kg/cm², c) compresión 100 kg/cm², d) compresión 250 kg/cm².", ["1d, 2b", "1b, 2d", "1c, 2a"], 0, "Concreto estructural f'c = 250 kg/cm² y varilla grado 42 con fy = 4200 kg/cm²."],
+["qm1", "1.1", "Acero", "¿Qué diámetro tiene una varilla del #4?", ["1/2\" (12.7 mm)", "3/8\" (9.5 mm)", "5/8\" (15.9 mm)"], 0, "El número indica octavos de pulgada: 4/8 = 1/2\"."],
+["qm2", "1.1", "Cemento", "En un cemento CPC 30R, la \"R\" significa:", ["Resistencia rápida (alta resistencia inicial)", "Resistente a sulfatos", "Retardante de fraguado"], 0, "La R indica resistencia rápida; resistente a sulfatos sería RS."],
+["qm3", "1.1", "Aditivos", "Para un colado en clima muy caluroso con un traslado largo de la olla conviene un aditivo:", ["Retardante", "Acelerante", "Inclusor de aire"], 0, "El retardante mantiene la trabajabilidad más tiempo."],
+["gq2", "1.2", "Ejemplo de la guía CENEVAL · Catálogo", "Concepto: suministro y elaboración de contratrabe CT1 de 15 × 40 cm con concreto f'c = 250 kg/cm², acero de refuerzo, cimbrado, colado, vibrado, descimbrado y curado. ¿A qué partida corresponde?", ["Cimentación", "Albañilería", "Estructura"], 0, "Las contratrabes son vigas de cimentación que ligan zapatas o dados."],
+["qpr1", "1.2", "Concreto", "El objetivo principal del vibrado del concreto es:", ["Eliminar el aire atrapado y consolidarlo", "Acelerar el fraguado", "Aumentar la relación agua/cemento"], 0, "El vibrado acomoda el concreto alrededor del acero y saca las burbujas de aire."],
+["qpr2", "1.2", "Secuencia", "Ordene la construcción de zapatas aisladas: 1) armado y colado de la zapata; 2) excavación; 3) relleno compactado; 4) trazo y nivelación; 5) plantilla de concreto pobre.", ["4, 2, 5, 1, 3", "2, 4, 5, 1, 3", "4, 5, 2, 1, 3"], 0, "Trazo, excavación, plantilla, zapata y al final relleno."],
+["qpr3", "1.2", "Cimbra", "En una trabe recién colada, ¿qué cimbra se retira primero?", ["Las caras laterales", "El fondo", "Los puntales"], 0, "Los costados no cargan; el fondo y los puntales esperan a que el concreto tenga resistencia."],
+["qc5", "1.3", "Costos", "Costo directo $1,000, indirectos 15% sobre CD y utilidad 10% sobre (CD + indirectos), sin otros cargos. ¿Precio unitario?", ["$1,250", "$1,265", "$1,150"], 1, "1,000 × 1.15 = 1,150; 1,150 × 1.10 = $1,265."],
+["qc7", "1.3", "Maquinaria", "Excavadora con cucharón de 1.5 m³, 60 ciclos/h y eficiencia de 0.75. ¿Rendimiento?", ["45 m³/h", "67.5 m³/h", "90 m³/h"], 1, "1.5 × 60 × 0.75 = 67.5 m³/h."],
+["qco1", "1.3", "Costo horario", "En el costo horario de maquinaria, el combustible es un cargo:", ["Por consumos", "Fijo", "Por operación"], 0, "Combustible, lubricantes y llantas son consumos; el operador es cargo por operación."],
+["qco2", "1.3", "Cantidades", "Se construyen 10 zapatas de 1.5 × 1.5 m y 0.30 m de espesor. ¿Volumen de concreto?", ["6.75 m³", "4.50 m³", "0.675 m³"], 0, "1.5 × 1.5 × 0.30 = 0.675 m³ por zapata × 10 = 6.75 m³."],
+["qco3", "1.3", "Anticipo", "Contrato de obra pública de $2,000,000 con anticipo de 30%. ¿Monto del anticipo?", ["$600,000", "$300,000", "$200,000"], 0, "0.30 × 2,000,000 = $600,000."],
+["qc1", "1.4", "Programación", "PERT: a = 4, m = 6 y b = 14 días. ¿Tiempo esperado?", ["6 días", "7 días", "8 días"], 1, "te = (4 + 4·6 + 14)/6 = 42/6 = 7 días."],
+["qc2", "1.4", "Programación", "Una actividad con holgura total cero:", ["Puede retrasarse sin afectar el proyecto", "Pertenece a la ruta crítica", "Es una actividad ficticia"], 1, "Holgura cero significa que está en la ruta crítica."],
+["qc6", "1.4", "Normatividad", "El instrumento legal de comunicación entre el residente y el superintendente en obra pública es:", ["El contrato", "La estimación", "La bitácora de obra"], 2, "La bitácora es obligatoria y registra órdenes, avances y acuerdos."],
+["qc8", "1.4", "Normatividad", "Según la LOPSRM, las estimaciones de obra se presentan con periodicidad no mayor a:", ["Una semana", "Quince días", "Un mes"], 2, "El periodo de las estimaciones no puede ser mayor de un mes."],
+["qc9", "1.4", "Normatividad", "Según la LOPSRM, el procedimiento de contratación que es la regla general es:", ["Adjudicación directa", "Invitación a cuando menos tres personas", "Licitación pública"], 2, "Las otras dos son excepciones que deben justificarse."],
+["qp1", "1.4", "Ingeniería económica", "Se invierten $10,000 al 10% anual compuesto por 2 años. ¿Valor futuro?", ["$12,000", "$12,100", "$11,000"], 1, "F = 10,000·1.1² = $12,100."],
+["qp2", "1.4", "Ingeniería económica", "Un proyecto tiene VPN negativo calculado a la TMAR. La decisión es:", ["Aceptarlo", "Rechazarlo", "Aceptarlo si la TIR es negativa"], 1, "VPN < 0 significa que no alcanza el rendimiento mínimo."],
+["qp3", "1.4", "Ingeniería económica", "La TIR de un proyecto es la tasa que:", ["Maximiza el VPN", "Hace el VPN igual a cero", "Iguala la inflación"], 1, "Por definición, la TIR anula el VPN."],
+["qp4", "1.4", "Ingeniería económica", "Equipo de $500,000, valor de rescate $50,000 y vida útil de 5 años. Depreciación anual en línea recta:", ["$100,000", "$90,000", "$110,000"], 1, "(500,000 − 50,000)/5 = $90,000."],
+["qp5", "1.4", "Ambiental", "La Manifestación de Impacto Ambiental de una obra federal se presenta ante:", ["CONAGUA", "SEMARNAT", "SCT"], 1, "La SEMARNAT la evalúa conforme a la LGEEPA."],
+["qp6", "1.4", "Ingeniería económica", "Una relación beneficio/costo de 1.3 indica que:", ["Los costos superan a los beneficios", "Los beneficios superan a los costos", "El proyecto tiene TIR de 30%"], 1, "B/C > 1: los beneficios en valor presente son mayores que los costos."],
+["qad1", "1.4", "Control", "La curva S de una obra muestra:", ["El avance acumulado contra el tiempo", "La ruta crítica", "El flujo de caja negativo"], 0, "Compara el avance programado con el real."],
+["qad2", "1.4", "Seguridad", "La norma de seguridad y salud en obras de construcción es la:", ["NOM-031-STPS-2011", "NOM-127-SSA1", "NOM-001-SEMARNAT"], 0, "Las otras dos son de agua potable y de descargas."],
+["qad3", "1.4", "Normatividad", "En la LOPSRM, la garantía por vicios ocultos cubre un plazo de:", ["12 meses", "6 meses", "5 años"], 0, "Se otorga al recibir la obra y dura 12 meses."],
+["qe1", "2.1", "Vigas", "Una viga simplemente apoyada de 6 m soporta una carga uniforme de 20 kN/m. ¿Cuál es el momento máximo?", ["90 kN·m", "60 kN·m", "180 kN·m"], 0, "M = wL²/8 = 20·6²/8 = 90 kN·m."],
+["qe2", "2.1", "Vigas", "Un voladizo de 3 m tiene una carga puntual de 10 kN en su extremo. ¿Momento en el empotramiento?", ["15 kN·m", "30 kN·m", "10 kN·m"], 1, "M = P·L = 10·3 = 30 kN·m."],
+["qe3", "2.1", "Columnas", "¿Qué factor de longitud efectiva K corresponde a una columna empotrada en la base y libre en el extremo superior?", ["0.5", "0.7", "2.0"], 2, "Empotrada-libre: K = 2.0, la longitud efectiva es el doble de la real."],
+["qe4", "2.1", "Columnas", "Si la longitud efectiva de una columna se duplica, ¿qué pasa con su carga crítica de Euler?", ["Se reduce a la mitad", "Se reduce a la cuarta parte", "No cambia"], 1, "Pcr = π²EI/(KL)²: al duplicar KL, Pcr se divide entre 4."],
+["qe5", "2.1", "Isostática", "Una armadura plana tiene 9 barras, 6 nudos y 3 reacciones. ¿Cómo se clasifica?", ["Isostática", "Hiperestática de grado 1", "Inestable"], 0, "GI = m + r − 2j = 9 + 3 − 12 = 0, isostática."],
+["qe6", "2.1", "Propiedades", "Momento de inercia centroidal de una sección rectangular de 20 cm de base y 40 cm de peralte.", ["26,667 cm⁴", "53,333 cm⁴", "106,667 cm⁴"], 2, "I = bh³/12 = 20·40³/12 = 106,667 cm⁴."],
+["qe8", "2.1", "Deflexiones", "Si se duplica el claro de una viga simplemente apoyada con carga uniforme, la deflexión máxima:", ["Se duplica", "Se multiplica por 4", "Se multiplica por 16"], 2, "δ = 5wL⁴/384EI: depende de L⁴, 2⁴ = 16."],
+["qe9", "2.1", "Vigas", "Una viga simplemente apoyada de 8 m tiene una carga puntual de 40 kN al centro. ¿Momento máximo?", ["40 kN·m", "80 kN·m", "160 kN·m"], 1, "M = PL/4 = 40·8/4 = 80 kN·m."],
+["qe10", "2.1", "Hiperestática", "En el método de Cross, ¿cuál es el factor de transporte de una barra prismática con el extremo lejano empotrado?", ["0", "1/4", "1/2"], 2, "Con extremo lejano empotrado el factor de transporte es 1/2."],
+["qes1", "2.1", "Isostática", "Marco plano de una crujía (2 columnas y 1 trabe) con ambas bases empotradas. ¿Grado de indeterminación?", ["3", "0", "6"], 0, "m = 3, j = 4, r = 6: GI = 3·3 + 6 − 3·4 = 3."],
+["qes2", "2.1", "Isostática", "Una viga continua sobre tres apoyos (uno articulado y dos de rodillo) es:", ["Hiperestática de grado 1", "Isostática", "Inestable"], 0, "r = 2 + 1 + 1 = 4; GI = 4 − 3 = 1."],
+["qes3", "2.1", "Esfuerzos", "Viga rectangular de 20 × 40 cm con cortante de 30 kN. ¿Esfuerzo cortante máximo?", ["562.5 kPa", "375 kPa", "750 kPa"], 0, "τ = 1.5·V/A = 1.5·30/0.08 = 562.5 kPa."],
+["qes4", "2.1", "Esfuerzos", "Barra de acero de 2 m, área 5 cm², E = 200 GPa, con 100 kN en tensión. ¿Alargamiento?", ["2 mm", "0.2 mm", "20 mm"], 0, "δ = PL/AE = 100,000·2/(5×10⁻⁴·200×10⁹) = 0.002 m."],
+["qes5", "2.1", "Estructuración", "Muros de mampostería a media altura pegados a las columnas de concreto provocan:", ["Efecto de columna corta y falla por cortante", "Mayor ductilidad en las columnas", "Planta baja débil"], 0, "El muro reduce la altura libre, la columna se vuelve muy rígida y falla por cortante."],
+["qes6", "2.1", "Acciones", "Losa con CM = 5 kN/m² y CV = 2.5 kN/m². Carga de diseño con 1.3 CM + 1.5 CV:", ["10.25 kN/m²", "7.5 kN/m²", "11.25 kN/m²"], 0, "1.3·5 + 1.5·2.5 = 6.5 + 3.75 = 10.25 kN/m²."],
+["qe7", "2.2", "Concreto", "¿Qué tipo de falla se busca en una viga de concreto reforzado?", ["Frágil, por aplastamiento del concreto", "Dúctil, con fluencia del acero en tensión antes del aplastamiento", "Por cortante"], 1, "La falla dúctil (subreforzada) avisa con grietas y deflexiones antes del colapso."],
+["qdm1", "2.2", "Concreto", "Viga de b = 25 cm, d = 45 cm, As = 10 cm², fy = 4200 kg/cm², f'c = 250 kg/cm², FR = 0.9. ¿Momento resistente?", ["15.5 t·m", "17.2 t·m", "18.9 t·m"], 0, "a = 10·4200/(0.85·250·25) = 7.9 cm. MR = 0.9·10·4200·(45 − 3.95) ≈ 1,551,600 kg·cm ≈ 15.5 t·m."],
+["qdm2", "2.2", "Acero", "Ángulo A36 (Fy = 2530 kg/cm²) con área total de 10 cm². Resistencia a tensión por fluencia con FR = 0.9:", ["22.8 t", "25.3 t", "18.9 t"], 0, "Rt = 0.9·10·2530 = 22,770 kg."],
+["qdm3", "2.2", "Acero", "Relación de esbeltez máxima recomendada para miembros de acero en compresión:", ["200", "300", "100"], 0, "200 en compresión y 300 en tensión."],
+["qdm4", "2.2", "Concreto", "Se requieren 8 cm² de acero y se usarán varillas del #6 (2.87 cm²). ¿Cuántas como mínimo?", ["3", "2", "4"], 0, "8/2.87 = 2.8, se redondea a 3."],
+["qg1", "2.3", "Relaciones volumétricas", "Un suelo tiene relación de vacíos e = 0.6. ¿Cuál es su porosidad?", ["0.375", "0.60", "0.40"], 0, "n = e/(1+e) = 0.6/1.6 = 0.375."],
+["qg2", "2.3", "Plasticidad", "Un suelo tiene LL = 45% y LP = 25%. ¿Cuál es su índice plástico?", ["70%", "20%", "1.8"], 1, "IP = LL − LP = 45 − 25 = 20%."],
+["qg3", "2.3", "Esfuerzos", "A cierta profundidad el esfuerzo total es 100 kPa y la presión de poro es 40 kPa. ¿Esfuerzo efectivo?", ["140 kPa", "40 kPa", "60 kPa"], 2, "σ' = σ − u = 100 − 40 = 60 kPa."],
+["qg4", "2.3", "Clasificación", "Una arcilla con LL = 60% situada arriba de la línea A en la carta de plasticidad se clasifica como:", ["CL", "MH", "CH"], 2, "Arriba de la línea A es arcilla (C); LL > 50 es alta plasticidad (H): CH."],
+["qg5", "2.3", "Empujes", "Para un relleno granular con φ = 30°, el coeficiente de empuje activo de Rankine es:", ["0.333", "0.500", "2.0"], 0, "Ka = tan²(45 − 15) = tan²30° = 1/3."],
+["qg6", "2.3", "Relaciones volumétricas", "Un suelo saturado tiene w = 20% y Gs = 2.70. ¿Su relación de vacíos?", ["0.20", "0.54", "0.74"], 1, "Saturado: e = w·Gs = 0.20·2.70 = 0.54."],
+["qg7", "2.3", "Compactación", "En campo γd = 1.71 t/m³ y en laboratorio γd máx = 1.80 t/m³. ¿Grado de compactación?", ["90%", "92%", "95%"], 2, "GC = 1.71/1.80 × 100 = 95%."],
+["qg8", "2.3", "Flujo", "k = 1×10⁻⁴ m/s, gradiente i = 0.5 y área 2 m². ¿Gasto de filtración?", ["5×10⁻⁵ m³/s", "1×10⁻⁴ m³/s", "2×10⁻⁴ m³/s"], 1, "Q = k·i·A = 1×10⁻⁴·0.5·2 = 1×10⁻⁴ m³/s."],
+["qg9", "2.3", "Exploración", "En la prueba SPT, el número N es el número de golpes para hincar el muestreador:", ["15 cm", "30 cm", "45 cm"], 1, "N se cuenta en los 30 cm que siguen a los primeros 15 cm de asentamiento."],
+["qci1", "2.3", "Cimentaciones", "Zapata cuadrada con carga de servicio de 90 t y capacidad admisible de 10 t/m². ¿Lado?", ["3.0 m", "9.0 m", "2.5 m"], 0, "A = 90/10 = 9 m², B = √9 = 3 m."],
+["qci2", "2.3", "Pruebas", "Una arcilla saturada tiene qu = 30 t/m² en compresión simple. ¿Cohesión?", ["15 t/m²", "30 t/m²", "60 t/m²"], 0, "c = qu/2."],
+["qci3", "2.3", "Empujes", "Muro de 4 m con relleno granular, γ = 1.8 t/m³, Ka = 1/3. ¿Empuje activo total?", ["4.8 t/m", "9.6 t/m", "14.4 t/m"], 0, "Ea = ½·(1/3)·1.8·4² = 4.8 t/m, a 1.33 m de la base."],
+["qci4", "2.3", "Cimentaciones", "Edificio pesado sobre 20 m de arcilla blanda con un estrato muy resistente abajo. Cimentación adecuada:", ["Pilotes de punta apoyados en el estrato resistente", "Zapatas aisladas", "Zapatas corridas superficiales"], 0, "Las cargas se llevan al estrato firme con pilotes de punta."],
+["qci5", "2.3", "Pruebas", "¿Qué prueba da los parámetros para calcular asentamientos por consolidación?", ["Consolidación unidimensional (edómetro)", "Triaxial UU", "Proctor"], 0, "El edómetro da Cc, cv y la presión de preconsolidación."],
+["qs1", "3.1", "Agua potable", "Población de 20,000 hab y dotación de 250 L/hab/día. ¿Gasto medio?", ["28.9 L/s", "57.9 L/s", "81.0 L/s"], 1, "Qmed = 20,000·250/86,400 ≈ 57.9 L/s."],
+["qs2", "3.1", "Agua potable", "Con Qmed = 57.9 L/s y CVd = 1.40, ¿gasto máximo diario?", ["81.0 L/s", "89.7 L/s", "125.6 L/s"], 0, "QMD = 1.40 × 57.9 ≈ 81.0 L/s."],
+["qs3", "3.1", "Calidad del agua", "La DBO₅ es un indicador de:", ["Sólidos suspendidos", "Materia orgánica biodegradable", "Dureza del agua"], 1, "Mide el oxígeno que consumen los microorganismos al degradar materia orgánica."],
+["qs4", "3.1", "Tratamiento", "Los lodos activados son un proceso de tratamiento:", ["Preliminar", "Primario", "Secundario (biológico)"], 2, "Es un proceso biológico aerobio, tratamiento secundario."],
+["qs5", "3.1", "Alcantarillado", "Coeficiente de Harmon para una población de 10,000 habitantes:", ["1.5", "2.95", "3.8"], 1, "M = 1 + 14/(4 + √10) = 1 + 14/7.16 ≈ 2.95."],
+["qs6", "3.1", "Potabilización", "Coagulante de uso más común en la potabilización:", ["Cloro", "Sulfato de aluminio", "Cal viva"], 1, "El sulfato de aluminio desestabiliza los coloides."],
+["qs7", "3.1", "Alcantarillado", "Si la dotación es de 200 L/hab/día y la aportación es 75%, ¿cuál es la aportación de aguas residuales?", ["150 L/hab/día", "175 L/hab/día", "200 L/hab/día"], 0, "0.75 × 200 = 150 L/hab/día."],
+["qap1", "3.1", "Población", "Población actual de 50,000 hab con crecimiento geométrico de 2% anual. ¿Población en 10 años?", ["60,950", "60,000", "55,000"], 0, "Pf = 50,000·1.02¹⁰ ≈ 60,950. (60,000 sería crecimiento aritmético.)"],
+["qap2", "3.1", "Regularización", "QMD = 80 L/s y coeficiente de regularización 11 (suministro de 24 h). ¿Capacidad del tanque?", ["880 m³", "80 m³", "8,800 m³"], 0, "V = 11·80 = 880 m³."],
+["qap3", "3.1", "Sistema", "¿Qué componente absorbe las variaciones horarias de la demanda?", ["El tanque de regularización", "La línea de conducción", "La obra de captación"], 0, "El tanque guarda agua en horas de baja demanda para las horas pico."],
+["qap4", "3.1", "Potabilización", "Agua de pozo profundo que cumple la norma excepto en lo bacteriológico. Tratamiento mínimo:", ["Desinfección (cloración)", "Planta convencional completa", "Ósmosis inversa"], 0, "Si solo falla lo bacteriológico, basta con desinfectar."],
+["qh1", "3.2", "Fundamentos", "Agua a 2 m/s en un tubo de 20 cm pasa a uno de 10 cm. ¿Velocidad en el tubo pequeño?", ["4 m/s", "8 m/s", "1 m/s"], 1, "V₂ = V₁·(D₁/D₂)² = 2·4 = 8 m/s."],
+["qh2", "3.2", "Canales", "Un flujo en canal tiene Fr = 0.6. El régimen es:", ["Supercrítico", "Crítico", "Subcrítico"], 2, "Fr < 1: subcrítico."],
+["qh3", "3.2", "Tuberías", "En una tubería Re = 1500. ¿Régimen y factor de fricción?", ["Turbulento, f = 0.02", "Laminar, f = 0.043", "Laminar, f = 0.064"], 1, "Re < 2000 laminar; f = 64/1500 ≈ 0.043."],
+["qh4", "3.2", "Hidrostática", "Presión manométrica a 5 m de profundidad en agua (γ = 9.81 kN/m³):", ["9.81 kPa", "49.05 kPa", "98.1 kPa"], 1, "p = γh = 9.81·5 = 49.05 kPa."],
+["qh5", "3.2", "Canales", "Canal rectangular con gasto unitario q = 2 m²/s. ¿Tirante crítico?", ["0.41 m", "0.74 m", "1.00 m"], 1, "yc = (q²/g)^(1/3) = (4/9.81)^(1/3) ≈ 0.74 m."],
+["qh6", "3.2", "Hidrología", "Cuenca de 2 km², C = 0.5, intensidad 60 mm/h. Gasto pico por el método racional:", ["16.7 m³/s", "60 m³/s", "8.3 m³/s"], 0, "Q = 0.278·0.5·60·2 ≈ 16.7 m³/s."],
+["qh7", "3.2", "Bombas", "Una bomba eleva 0.05 m³/s a 40 m de carga con eficiencia de 80%. ¿Potencia requerida?", ["19.6 kW", "24.5 kW", "2.5 kW"], 1, "P = γQH/η = 9810·0.05·40/0.8 ≈ 24,525 W."],
+["qh8", "3.2", "Canales", "Canal rectangular de 4 m de plantilla con tirante de 1 m. ¿Radio hidráulico?", ["0.50 m", "0.67 m", "1.00 m"], 1, "A = 4 m², P = 4 + 2·1 = 6 m, R = 4/6 = 0.67 m."],
+["qh9", "3.2", "Tuberías", "En la ecuación de Darcy-Weisbach, si se duplica la velocidad (f constante) la pérdida por fricción:", ["Se duplica", "Se multiplica por 4", "No cambia"], 1, "hf es proporcional a V²."],
+["qhi1", "3.2", "Hidrología", "Avenida con periodo de retorno de 50 años. ¿Probabilidad de que ocurra al menos una vez en 10 años?", ["18.3%", "20%", "2%"], 0, "R = 1 − (1 − 1/50)¹⁰ = 1 − 0.98¹⁰ ≈ 0.183."],
+["qhi2", "3.2", "Hidrología", "Tres estaciones registran 20, 30 y 40 mm con polígonos de Thiessen de 40%, 35% y 25% del área. ¿Precipitación media?", ["28.5 mm", "30 mm", "31.5 mm"], 0, "0.40·20 + 0.35·30 + 0.25·40 = 8 + 10.5 + 10 = 28.5 mm."],
+["qhi3", "3.2", "Canales", "¿Qué revestimiento tiene el mayor coeficiente n de Manning?", ["Tierra con vegetación", "Concreto liso", "PVC"], 0, "Más rugosidad, mayor n y menor velocidad."],
+["qhi4", "3.2", "Hidrostática", "Compuerta vertical de 2 m de ancho y 3 m de alto con el borde superior en la superficie del agua. ¿Empuje?", ["88.3 kN", "176.6 kN", "58.9 kN"], 0, "F = γ·hc·A = 9.81·1.5·6 = 88.3 kN, aplicado a 2 m de profundidad."],
+["qhi5", "3.2", "Vertedores", "Vertedor rectangular sin contracciones, L = 2 m, H = 0.30 m, C = 1.84. ¿Gasto?", ["0.60 m³/s", "1.10 m³/s", "0.33 m³/s"], 0, "Q = 1.84·2·0.30^1.5 ≈ 0.60 m³/s."],
+["qin1", "3.3", "Sanitaria", "La función de la trampa (sifón) en un mueble sanitario es:", ["Impedir el paso de gases del drenaje con un sello de agua", "Aumentar la presión del agua", "Retener sólidos grandes"], 0, "El sello hidráulico bloquea los gases y olores."],
+["qin2", "3.3", "Simbología", "En un plano sanitario, BAN significa:", ["Bajada de aguas negras", "Bajada de agua natural", "Bombeo de aguas negras"], 0, "BAP es la bajada de aguas pluviales."],
+["qin3", "3.3", "Hidráulica", "El método de Hunter se usa para:", ["Obtener el gasto probable con unidades mueble", "Calcular la presión en el tinaco", "Diseñar la fosa séptica"], 0, "Suma unidades mueble y las convierte en gasto de diseño."],
+["qin4", "3.3", "Sanitaria", "La tubería de ventilación en una instalación sanitaria sirve para:", ["Evitar el sifonaje y equilibrar presiones", "Desalojar agua pluvial", "Llevar agua caliente"], 0, "Sin ventilación, la succión puede vaciar el sello de las trampas."],
+["qv1", "4.1", "Geometría", "Una curva circular tiene R = 229.18 m. ¿Su grado de curvatura (cuerda de 20 m)?", ["2.5°", "5°", "10°"], 1, "G = 1145.92/229.18 = 5°."],
+["qv2", "4.1", "Geometría", "Curva circular con Δ = 60° y R = 100 m. ¿Subtangente?", ["50.0 m", "57.7 m", "100 m"], 1, "ST = R·tan(Δ/2) = 100·tan30° = 57.7 m."],
+["qv3", "4.1", "Geometría", "Velocidad 80 km/h, e = 0.10, f = 0.14. ¿Radio mínimo?", ["105 m", "210 m", "262 m"], 1, "R = V²/(127(e+f)) = 6400/(127·0.24) ≈ 210 m."],
+["qv6", "4.1", "Terracerías", "El diagrama de masas se usa principalmente para:", ["Diseñar el espesor del pavimento", "Compensar cortes y terraplenes y calcular acarreos", "Calcular el TDPA"], 1, "Sus ordenadas son volúmenes acumulados; sirve para compensar y calcular acarreos."],
+["qv7", "4.1", "Geometría", "Curva vertical entre pendientes de +3% y −2% con K = 20. ¿Longitud?", ["20 m", "60 m", "100 m"], 2, "A = |3 − (−2)| = 5; L = K·A = 20·5 = 100 m."],
+["qv8", "4.1", "Tránsito", "El nivel de servicio F en una carretera indica:", ["Flujo libre", "Flujo estable con restricciones", "Flujo forzado o congestionado"], 2, "F es el peor nivel: flujo forzado."],
+["qv9", "4.1", "Geometría", "La espiral de transición más usada en carreteras es la:", ["Parábola cúbica", "Clotoide (R·L = constante)", "Catenaria"], 1, "En la clotoide R·L = A², la curvatura crece linealmente con la longitud."],
+["qv10", "4.1", "Terracerías", "Dos secciones a 20 m tienen áreas de corte de 12 y 18 m². Volumen por áreas extremas:", ["240 m³", "300 m³", "360 m³"], 1, "V = (12 + 18)/2 · 20 = 300 m³."],
+["qv11", "4.1", "Geometría", "V = 60 km/h, t = 2.5 s, f = 0.35 y pendiente 0%. Distancia de visibilidad de parada aproximada:", ["41.7 m", "82 m", "40.5 m"], 1, "60·2.5/3.6 = 41.7 m de reacción + 60²/(254·0.35) = 40.5 m de frenado ≈ 82 m."],
+["qv12", "4.1", "Geometría", "Curva circular con Δ = 40° y G = 5°. Longitud de curva (cuerdas de 20 m):", ["80 m", "160 m", "200 m"], 1, "LC = 20·Δ/G = 20·40/5 = 160 m."],
+["qv13", "4.1", "Geometría", "PI en el cadenamiento 2+350.00 y ST = 57.74 m. ¿Cadenamiento del PC?", ["2+292.26", "2+407.74", "2+350.00"], 0, "PC = PI − ST = 2,350.00 − 57.74 = 2+292.26."],
+["qv15", "4.1", "Terracerías", "Un material con coeficiente de abundamiento de 1.25 y 400 m³ en banco ocupa sueltos:", ["320 m³", "400 m³", "500 m³"], 2, "400 × 1.25 = 500 m³ sueltos."],
+["qv16", "4.1", "Geometría", "La longitud de una curva vertical en cresta se rige principalmente por:", ["La visibilidad nocturna de los faros", "La distancia de visibilidad de parada", "El drenaje"], 1, "En cresta, la curva tapa la vista del camino: rige la visibilidad de parada."],
+["qv17", "4.1", "Ferrocarriles", "El escantillón estándar de vía férrea (usado en México) es:", ["1.000 m", "1.067 m", "1.435 m"], 2, "El ancho estándar internacional es 1.435 m."],
+["qse1", "4.1", "Señalamiento", "¿Qué color de fondo tienen las señales preventivas?", ["Amarillo", "Blanco", "Azul"], 0, "Rombo con fondo amarillo y símbolo negro."],
+["qse2", "4.1", "Trazo", "Línea a pelo de tierra con curvas de nivel a cada 2 m y pendiente de 5%. ¿Abertura del compás?", ["40 m", "10 m", "100 m"], 0, "2/0.05 = 40 m."],
+["qse3", "4.1", "Señalamiento", "La señal de ALTO es una señal:", ["Restrictiva", "Preventiva", "Informativa"], 0, "Obliga a detenerse; es restrictiva."],
+["qse4", "4.1", "Geometría", "La distancia de visibilidad que se revisa en el alineamiento vertical en cresta es principalmente la de:", ["Parada", "Encuentro", "Decisión en zona urbana"], 0, "La de parada rige la longitud mínima de la curva vertical."],
+["qv4", "4.2", "Pavimentos", "En un pavimento flexible, ¿qué capa va inmediatamente debajo de la carpeta asfáltica?", ["Subbase", "Subrasante", "Base"], 2, "El orden es carpeta, base, subbase, subrasante."],
+["qv5", "4.2", "Pavimentos", "¿Qué prueba mide la resistencia relativa del suelo de subrasante para diseñar pavimentos?", ["Proctor", "VRS (CBR)", "Revenimiento"], 1, "El VRS/CBR compara la resistencia a la penetración con un material patrón."],
+["qv14", "4.2", "Pavimentos", "La falla tipo piel de cocodrilo en un pavimento flexible indica principalmente:", ["Exceso de asfalto", "Fatiga por cargas repetidas o base débil", "Mala señalización"], 1, "Son grietas interconectadas por fatiga de la carpeta, muchas veces por apoyo deficiente."],
+["gq3", "4.2", "Ejemplo de la guía CENEVAL · Proceso constructivo", "Base de un pavimento flexible (N-CTR-CAR-1-04-002/11). Ordene: 1) colocar el material pétreo sobre la subbase; 2) pasadas de rodillo pata de cabra y liso; 3) extender e incorporar agua hasta la humedad adecuada; 4) extender y conformar en todo el ancho en capas sucesivas; 5) verificar que la subbase esté nivelada.", ["5, 1, 3, 4, 2", "1, 5, 4, 3, 2", "5, 1, 2, 3, 4"], 0, "Primero se revisa el apoyo, luego se coloca, se humedece, se conforma y al final se compacta."],
+["qpa1", "4.2", "Pruebas", "La prueba Marshall se usa para diseñar:", ["Mezclas asfálticas", "Concreto hidráulico", "La subrasante"], 0, "Mide estabilidad y flujo de la mezcla."],
+["qpa2", "4.2", "Pruebas", "La prueba de desgaste Los Ángeles evalúa del agregado pétreo:", ["La resistencia a la abrasión", "El contenido de finos plásticos", "La absorción"], 0, "Los finos plásticos se ven con el equivalente de arena."],
+["qpa3", "4.2", "Rígidos", "Las pasajuntas en un pavimento de concreto sirven para:", ["Transferir carga entre losas en las juntas transversales", "Evitar que se separen los carriles", "Reforzar el centro de la losa"], 0, "Mantener unidas las losas de carriles contiguos es función de las barras de amarre."],
+["gq1", "4.3", "Ejemplo de la guía CENEVAL · Poligonales", "Levantamiento de 3 poligonales para bancos de agregados. Poligonal 1: 4 vértices, Σ ángulos internos 360°00'02\". Poligonal 2: 5 vértices, 540°00'06\". Poligonal 3: 5 vértices, 539°59'52\". La tolerancia de cierre angular (CFE 10100-66, primer orden) es 2\"·√n. ¿Cuál poligonal es aceptable?", ["1", "2", "3"], 0, "Poligonal 1: error 2\" contra tolerancia 2\"·√4 = 4\": aceptable. Poligonales 2 y 3: errores de 6\" y 8\" contra 2\"·√5 ≈ 4.5\": no aceptables."],
+["qto1", "4.3", "Rumbos y azimuts", "Un azimut de 135° equivale al rumbo:", ["S 45° E", "N 45° E", "S 45° W"], 0, "Cuadrante SE: R = 180° − 135° = 45°."],
+["qto2", "4.3", "Rumbos y azimuts", "El rumbo N 30° W equivale al azimut:", ["330°", "30°", "210°"], 0, "NW: Az = 360° − 30°."],
+["qto3", "4.3", "Nivelación", "Cota del BN = 100.000 m, lectura atrás 1.250 m, lectura adelante 2.430 m. ¿Cota del punto?", ["98.820 m", "101.180 m", "103.680 m"], 0, "AI = 101.250; cota = 101.250 − 2.430 = 98.820 m."],
+["qto4", "4.3", "Áreas", "Polígono con vértices (0,0), (60,0), (60,40) y (20,40) en metros. ¿Área?", ["2000 m²", "2400 m²", "1600 m²"], 0, "Por coordenadas: ½·(0 + 2400 + 1600 + 0) = 2000 m² (es un trapecio)."],
+["qto5", "4.3", "Poligonales", "Lado de 100 m con azimut 60°. ¿Proyecciones?", ["ΔX = 86.60 m, ΔY = 50.00 m", "ΔX = 50.00 m, ΔY = 86.60 m", "ΔX = 57.74 m, ΔY = 100 m"], 0, "ΔX = L·sen Az, ΔY = L·cos Az."],
+["qto6", "4.3", "Poligonales", "Una poligonal de 2,500 m de perímetro tiene error de cierre lineal de 0.50 m. ¿Precisión?", ["1 : 5,000", "1 : 1,250", "1 : 500"], 0, "2,500/0.50 = 5,000."],
+["qto7", "4.3", "Poligonales", "¿Cuánto suman los ángulos interiores de una poligonal cerrada de 6 lados?", ["720°", "1080°", "540°"], 0, "180°·(6 − 2) = 720°."]
+];
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset()*60000)/864e5); };
+const NEW_PER_DAY = 20;
+const KEY = 'egel-civil-v1';
+const A = AREAS;
+const subLab = k => k + ' ' + SUBS[k][0];
+
+// ---------- estado ----------
+let S = { srs:{}, hist:[], newDay:0, newCount:0, ts:0 };
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e) {}
+let db = null, docRef = null, pushT = null;
+function save(){
+  S.ts = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+  if (docRef) { clearTimeout(pushT); pushT = setTimeout(push, 1500); }
+}
+async function push(){
+  try { await docRef.set(JSON.parse(JSON.stringify(S))); $('sync').textContent = 'Guardado en tu cuenta'; }
+  catch(e){ $('sync').textContent = 'Guardado en este dispositivo'; }
+}
+(async () => {
+  try {
+    if (!window.claude?.use) return;
+    const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!d || !u) return;
+    const id = await u.id(); if (!id) return;
+    db = d; docRef = db.doc('data/users/' + id + '/progreso');
+    const snap = await docRef.get();
+    if (snap.exists) {
+      const r = snap.data();
+      if ((r.ts||0) > (S.ts||0)) { S = Object.assign({srs:{},hist:[],newDay:0,newCount:0,ts:0}, JSON.parse(JSON.stringify(r))); try{localStorage.setItem(KEY, JSON.stringify(S));}catch(e){} render(); }
+      else if ((S.ts||0) > (r.ts||0)) await push();
+      $('sync').textContent = 'Guardado en tu cuenta';
+    } else if (!snap.metadata?.fromCache) {
+      if (S.ts) await push(); else $('sync').textContent = 'Guardado en tu cuenta';
+    }
+  } catch(e) {}
+})();
+
+// ---------- repetición espaciada (SM-2 simplificado) ----------
+const card = id => CARDS.find(c => c[0] === id);
+function isDue(c){ const s = S.srs[c[0]]; return s && s.d <= today(); }
+function isNew(c){ return !S.srs[c[0]]; }
+function newLeft(){ if (S.newDay !== today()) { S.newDay = today(); S.newCount = 0; } return Math.max(0, NEW_PER_DAY - S.newCount); }
+function mastered(c){ const s = S.srs[c[0]]; return s && s.i >= 7; }
+function queue(area){
+  const pool = CARDS.filter(c => !area || c[1].startsWith(area));
+  const due = pool.filter(isDue).sort((a,b) => S.srs[a[0]].d - S.srs[b[0]].d);
+  const g = {}; for (const c of pool.filter(isNew)) (g[c[1][0]] ||= []).push(c);
+  const fresh = [], L = Object.values(g); for (let i = 0; L.some(l => l[i]); i++) for (const l of L) if (l[i]) fresh.push(l[i]);
+  fresh.splice(newLeft());
+  return due.concat(fresh).map(c => c[0]);
+}
+function nextIvl(id, g){
+  const s = S.srs[id] || { i:0, e:2.5, r:0 };
+  let i, e = s.e;
+  if (g === 0) { i = 0; e = Math.max(1.3, e - 0.2); }
+  else if (g === 1) { i = Math.max(1, Math.round(s.i * 1.2)); e = Math.max(1.3, e - 0.15); }
+  else if (g === 2) { i = s.r === 0 ? 1 : s.r === 1 ? 3 : Math.round(s.i * e); }
+  else { i = s.r === 0 ? 4 : Math.round(Math.max(s.i,1) * e * 1.3); e += 0.15; }
+  return { i, e, r: g === 0 ? 0 : s.r + 1 };
+}
+const ivlTxt = i => i === 0 ? 'hoy' : i === 1 ? '1 día' : i < 30 ? i + ' días' : Math.round(i/30) + ' mes' + (i >= 60 ? 'es' : '');
+
+// ---------- vistas ----------
+let view = 'home';
+function show(v){
+  view = v;
+  for (const s of document.querySelectorAll('.view')) s.classList.toggle('on', s.id === 'v-' + v);
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.v === v || (v === 'study' && b.dataset.v === 'home'));
+  if (v === 'home') renderHome();
+  if (v === 'exam' && !EX) renderExamCfg();
+  if (v === 'stats') renderStats();
+  scrollTo(0,0);
+}
+function render(){ if (view === 'home') renderHome(); if (view === 'stats') renderStats(); }
+
+function renderHome(){
+  const q = queue();
+  $('dueN').textContent = q.length;
+  $('dueTxt').textContent = q.length === 1 ? 'tarjeta para hoy' : q.length ? 'tarjetas para hoy' : 'Nada pendiente hoy. ¡Bien! Haz un examen de repaso.';
+  $('goStudy').style.display = q.length ? '' : 'none';
+  $('areas').innerHTML = Object.entries(A).map(([k,name]) => {
+    const pool = CARDS.filter(c => c[1][0] === k);
+    const m = pool.filter(mastered).length, seen = pool.filter(c => !isNew(c)).length, due = queue(k).length;
+    return `<button class="ar" data-a="${k}"><b>${k}. ${esc(name)}</b><small>${due ? due + ' hoy' : 'al día'}</small>
+      <div class="bar"><i class="ok" style="width:${Math.round(m/pool.length*100)}%"></i></div>
+      <small style="grid-column:1/-1">${m} de ${pool.length} dominadas · ${seen} vistas · ${Object.entries(SUBS).filter(([s]) => s[0]===k).reduce((t,[,v]) => t+v[1],0)} preguntas en el EGEL</small></button>`;
+  }).join('');
+  $('bankNote').textContent = `Organizado como la guía oficial del CENEVAL. Banco: ${CARDS.length} tarjetas y ${QS.length} preguntas de examen. Se muestran hasta ${NEW_PER_DAY} tarjetas nuevas por día.`;
+}
+
+// ---------- sesión de estudio ----------
+let ST = null;
+function startStudy(area){
+  ST = { q: queue(area), area, shown:false, done:0 };
+  ST.total = ST.q.length;
+  show('study'); drawStudy();
+}
+function drawStudy(){
+  const box = $('studyBox');
+  $('studyLeft').textContent = ST.q.length ? `Quedan ${ST.q.length}` : '';
+  $('studyProg').style.width = (ST.total ? ST.done/ST.total*100 : 100) + '%';
+  if (!ST.q.length) {
+    box.innerHTML = `<div class="empty"><h2>¡Listo por ahora!</h2><p>Repasaste ${ST.done} tarjeta${ST.done===1?'':'s'}. Las difíciles volverán pronto y las fáciles en unos días.</p>
+      <button class="btn wide" id="toExam">Hacer un examen de repaso</button><button class="ghost wide" id="toHome">Volver al inicio</button></div>`;
+    $('toExam').onclick = () => show('exam'); $('toHome').onclick = () => show('home');
+    return;
+  }
+  const c = card(ST.q[0]), nuevo = isNew(c);
+  box.innerHTML = `<div class="fc" id="fc"><div class="tag"><span>${esc(subLab(c[1]))} · ${esc(c[2])}</span><span>${nuevo ? 'Nueva' : 'Repaso'}</span></div>
+    <div class="q">${esc(c[3])}</div>${ST.shown ? `<div class="ans">${esc(c[4])}</div>` : ''}</div>
+    ${ST.shown ? `<div class="grade">${['Otra vez','Difícil','Bien','Fácil'].map((t,g) => `<button class="g${g}" data-g="${g}">${t}<small>${ivlTxt(nextIvl(c[0],g).i)}</small></button>`).join('')}</div>`
+               : `<button class="btn wide" id="reveal">Mostrar respuesta</button>`}`;
+  if (!ST.shown) $('reveal').onclick = () => { ST.shown = true; drawStudy(); };
+  else for (const b of box.querySelectorAll('.grade button')) b.onclick = () => grade(+b.dataset.g);
+}
+function grade(g){
+  const id = ST.q.shift();
+  if (isNew(card(id))) { newLeft(); S.newCount++; }
+  const n = nextIvl(id, g);
+  S.srs[id] = { i:n.i, e:n.e, r:n.r, d: today() + n.i };
+  if (g === 0) ST.q.splice(Math.min(3, ST.q.length), 0, id); else ST.done++;
+  if (g === 0) ST.total++;
+  ST.shown = false; save(); drawStudy();
+}
+
+// ---------- examen ----------
+let EX = null, tick = null;
+const shuffle = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+function wrongIds(){ const w = new Set(), r = new Set(); for (const h of S.hist.slice().reverse()) { for (const id of h.ok||[]) if (!w.has(id)) r.add(id); for (const id of h.bad||[]) if (!r.has(id)) w.add(id); } return [...w]; }
+function simPick(n){
+  // Simulacro: reparte las preguntas según el número de reactivos de cada subárea en el examen real (141).
+  const tot = Object.values(SUBS).reduce((t,v) => t + v[1], 0), out = [];
+  const bySub = {}; for (const q of shuffle(QS)) (bySub[q[1]] ||= []).push(q);
+  for (const [k,v] of Object.entries(SUBS)) out.push(...(bySub[k]||[]).splice(0, Math.round(n*v[1]/tot)));
+  const rest = shuffle(Object.values(bySub).flat());
+  while (out.length < n && rest.length) out.push(rest.pop());
+  return shuffle(out).slice(0, n);
+}
+function renderExamCfg(){
+  const nw = wrongIds().length, cnt = p => QS.filter(q => q[1].startsWith(p)).length;
+  $('examBox').innerHTML = `<h2>Examen de repaso</h2>
+  <div class="cfg">
+    <label>Qué evaluar<select id="exArea"><option value="">Simulacro EGEL: todas las áreas con su peso real</option>
+      ${Object.entries(A).map(([k,n]) => `<optgroup label="Área ${k}. ${esc(n)}"><option value="${k}">Toda el área ${k} (${cnt(k)})</option>${Object.keys(SUBS).filter(s => s[0]===k).map(s => `<option value="${s}">${esc(subLab(s))} (${cnt(s)})</option>`).join('')}</optgroup>`).join('')}
+      ${nw ? `<option value="W">Solo las que he fallado (${nw})</option>` : ''}</select></label>
+    <label>Número de preguntas<select id="exN"><option>10</option><option selected>20</option><option>40</option><option value="999">Todas</option></select></label>
+    <label>Tiempo<select id="exT"><option value="150" selected>2.5 min por pregunta (ritmo del examen real)</option><option value="120">2 min por pregunta (más presión)</option><option value="0">Sin límite</option></select></label>
+    <button class="btn" id="exGo">Empezar examen</button>
+  </div>
+  <p class="note">Como en el EGEL, cada pregunta tiene 3 opciones y se califica al final. Puedes moverte entre preguntas antes de entregar. El examen real tiene 141 preguntas de la sección disciplinar en dos sesiones.</p>`;
+  $('exGo').onclick = () => {
+    const a = $('exArea').value, n = +$('exN').value, t = +$('exT').value;
+    let pool = a === 'W' ? shuffle(QS.filter(q => wrongIds().includes(q[0]))).slice(0, n) : a ? shuffle(QS.filter(q => q[1].startsWith(a))).slice(0, n) : simPick(n);
+    if (!pool.length) return;
+    EX = { ids: pool.map(q => q[0]), ord: pool.map(q => shuffle(q[4].map((_,i) => i))), ans: pool.map(() => null), at: 0, area: a, end: t ? Date.now() + t*1000*pool.length : 0, lim: t*pool.length };
+    keepExam(); drawExam();
+    clearInterval(tick); if (EX.end) tick = setInterval(updTimer, 1000);
+  };
+}
+const qById = id => QS.find(q => q[0] === id);
+function keepExam(){ try { localStorage.setItem(KEY+'-exam2', EX ? JSON.stringify(EX) : ''); } catch(e){} }
+function fmt(s){ s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+function updTimer(){
+  if (!EX || EX.done) { clearInterval(tick); return; }
+  const left = (EX.end - Date.now())/1000, el = $('timer');
+  if (el) { el.textContent = fmt(left); el.classList.toggle('low', left < 60); }
+  if (left <= 0) finishExam();
+}
+function drawExam(){
+  if (EX.done) return drawResult();
+  const q = qById(EX.ids[EX.at]), ord = EX.ord[EX.at], answered = EX.ans.filter(x => x !== null).length;
+  $('examBox').innerHTML = `<div class="top"><span class="mut">Pregunta ${EX.at+1} de ${EX.ids.length}</span>${EX.end ? `<span class="timer" id="timer"></span>` : ''}</div>
+    <div class="prog"><i style="width:${answered/EX.ids.length*100}%"></i></div>
+    <div class="fc"><div class="tag"><span>${esc(subLab(q[1]))} · ${esc(q[2])}</span></div><div class="q">${esc(q[3])}</div>
+    <div class="opts">${ord.map((o,k) => `<button class="opt ${EX.ans[EX.at]===o?'sel':''}" data-o="${o}"><span class="l">${'ABC'[k]}</span><span>${esc(q[4][o])}</span></button>`).join('')}</div></div>
+    <div class="grade" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <button class="ghost" id="exPrev" ${EX.at?'':'disabled'}>← Anterior</button>
+      <button class="ghost" id="exNext" ${EX.at<EX.ids.length-1?'':'disabled'}>Siguiente →</button>
+      <button class="btn" id="exEnd">Entregar</button></div>
+    <p class="note">${answered} de ${EX.ids.length} contestadas.</p>
+    <div id="confirm"></div>`;
+  for (const b of $('examBox').querySelectorAll('.opt')) b.onclick = () => { EX.ans[EX.at] = +b.dataset.o; keepExam(); if (EX.at < EX.ids.length-1) EX.at++; drawExam(); };
+  $('exPrev').onclick = () => { EX.at--; drawExam(); };
+  $('exNext').onclick = () => { EX.at++; drawExam(); };
+  $('exEnd').onclick = () => {
+    const miss = EX.ans.filter(x => x === null).length;
+    if (!miss) return finishExam();
+    $('confirm').innerHTML = `<div class="item"><b>Te faltan ${miss} sin contestar. ¿Entregar de todos modos?</b><div class="grade" style="grid-template-columns:1fr 1fr"><button class="btn" id="cYes">Sí, entregar</button><button class="ghost" id="cNo">Seguir</button></div></div>`;
+    $('cYes').onclick = finishExam; $('cNo').onclick = () => { $('confirm').innerHTML = ''; };
+  };
+  updTimer();
+}
+function finishExam(){
+  clearInterval(tick);
+  const ok = [], bad = [];
+  EX.ids.forEach((id,i) => (EX.ans[i] === qById(id)[5] ? ok : bad).push(id));
+  EX.done = true; EX.res = { ok, bad, used: EX.end ? Math.min(EX.lim, EX.lim - (EX.end - Date.now())/1000) : 0 };
+  S.hist.push({ t: Date.now(), a: EX.area, n: EX.ids.length, ok, bad });
+  if (S.hist.length > 200) S.hist = S.hist.slice(-200);
+  save(); keepExam(); drawResult();
+}
+function areaBreak(ok, bad){
+  const r = {};
+  for (const id of ok) { const a = qById(id)?.[1][0]; if (a) (r[a] ||= {ok:0,n:0}), r[a].ok++, r[a].n++; }
+  for (const id of bad) { const a = qById(id)?.[1][0]; if (a) (r[a] ||= {ok:0,n:0}), r[a].n++; }
+  return r;
+}
+function drawResult(){
+  const { ok, bad, used } = EX.res, n = ok.length + bad.length, pct = Math.round(ok.length/n*100);
+  const br = areaBreak(ok, bad);
+  const weak = [...new Set(bad.map(id => { const q = qById(id); return subLab(q[1]) + ': ' + q[2]; }))];
+  $('examBox').innerHTML = `<h2>Resultado</h2><div class="res">
+    <div><div class="score" style="color:${pct>=70?'var(--ok)':pct>=50?'#e8862a':'var(--bad)'}">${pct}%</div>
+    <div>${ok.length} de ${n} correctas${used ? ' · ' + fmt(used) + ' min' : ''}</div></div>
+    ${Object.entries(br).map(([a,v]) => `<div class="ar" style="background:var(--bg)"><b>${esc(A[a])}</b><small>${v.ok}/${v.n}</small><div class="bar"><i class="${v.ok/v.n>=.7?'ok':''}" style="width:${v.ok/v.n*100}%"></i></div></div>`).join('')}
+    ${weak.length ? `<div><b>Temas a reforzar</b><div class="chips" style="margin-top:8px">${weak.map(w => `<span class="chip">${esc(w)}</span>`).join('')}</div></div>` : '<b>¡Sin errores! 🎯</b>'}
+  </div>
+  <div class="grade" style="grid-template-columns:1fr 1fr"><button class="btn" id="again">Otro examen</button>${bad.length ? '<button class="ghost" id="retry">Repetir las falladas</button>' : '<button class="ghost" id="home2">Inicio</button>'}</div>
+  <h2>Revisión</h2><div class="list">${EX.ids.map((id,i) => { const q = qById(id), a = EX.ans[i], good = a === q[5];
+    return `<div class="item"><span class="mut" style="font-size:13px">${esc(subLab(q[1]))} · ${esc(q[2])}</span><b>${i+1}. ${esc(q[3])}</b>
+      ${good ? `<span class="ok">✓ ${esc(q[4][a])}</span>` : `<span class="bad">✗ ${a === null ? 'Sin contestar' : esc(q[4][a])}</span><span class="ok">Correcta: ${esc(q[4][q[5]])}</span>`}
+      <span>${esc(q[6])}</span></div>`; }).join('')}</div>`;
+  $('again').onclick = () => { EX = null; keepExam(); renderExamCfg(); scrollTo(0,0); };
+  if ($('retry')) $('retry').onclick = () => {
+    const pool = shuffle(bad.map(qById));
+    EX = { ids: pool.map(q=>q[0]), ord: pool.map(q => shuffle(q[4].map((_,i) => i))), ans: pool.map(()=>null), at:0, area:'W', end:0, lim:0 };
+    keepExam(); drawExam(); scrollTo(0,0);
+  };
+  if ($('home2')) $('home2').onclick = () => { EX = null; keepExam(); show('home'); };
+}
+
+// ---------- progreso ----------
+function renderStats(){
+  const box = $('statsBox');
+  const seen = CARDS.filter(c => !isNew(c)).length, m = CARDS.filter(mastered).length;
+  const H = S.hist;
+  const agg = {};
+  for (const h of H) { const br = areaBreak(h.ok||[], h.bad||[]); for (const [a,v] of Object.entries(br)) { (agg[a] ||= {ok:0,n:0}); agg[a].ok += v.ok; agg[a].n += v.n; } }
+  const areasSorted = Object.entries(agg).sort((x,y) => x[1].ok/x[1].n - y[1].ok/y[1].n);
+  const topicErr = {};
+  for (const id of wrongIds()) { const q = qById(id); if (q) { const k = subLab(q[1]) + ': ' + q[2]; topicErr[k] = (topicErr[k]||0) + 1; } }
+  box.innerHTML = `<div class="areas">
+    <div class="ar"><b>Tarjetas dominadas</b><small>${m} de ${CARDS.length}</small><div class="bar"><i class="ok" style="width:${m/CARDS.length*100}%"></i></div><small style="grid-column:1/-1">${seen} vistas al menos una vez</small></div>
+    <div class="ar"><b>Exámenes hechos</b><small>${H.length}</small></div></div>
+  <h2>Aciertos por área</h2>
+  ${areasSorted.length ? `<div class="areas">${areasSorted.map(([a,v]) => `<div class="ar"><b>${esc(A[a])}</b><small>${Math.round(v.ok/v.n*100)}% (${v.ok}/${v.n})</small><div class="bar"><i class="${v.ok/v.n>=.7?'ok':''}" style="width:${v.ok/v.n*100}%"></i></div></div>`).join('')}</div>` : '<p class="mut">Haz tu primer examen para ver tus áreas fuertes y débiles.</p>'}
+  ${Object.keys(topicErr).length ? `<h2>Temas débiles</h2><p class="mut" style="margin-top:-6px">Preguntas que fallaste y aún no has acertado después.</p><div class="chips">${Object.entries(topicErr).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<span class="chip">${esc(k)} (${v})</span>`).join('')}</div>` : ''}
+  ${H.length ? `<h2>Historial</h2><div class="list">${H.slice().reverse().slice(0,20).map(h => { const p = Math.round((h.ok||[]).length/h.n*100); const d = new Date(h.t);
+    return `<div class="item" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><span>${d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})} · ${h.a==='W'?'Falladas':!h.a?'Simulacro':A[h.a]?'Área '+h.a:SUBS[h.a]?'Subárea '+h.a:'Examen'} · ${h.n} preguntas</span><b style="color:${p>=70?'var(--ok)':'var(--bad)'}">${p}%</b></div>`; }).join('')}</div>` : ''}`;
+}
+
+// ---------- eventos ----------
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => show(b.dataset.v);
+$('goStudy').onclick = () => startStudy();
+$('goExam').onclick = () => show('exam');
+$('backStudy').onclick = () => show('home');
+$('areas').onclick = e => { const b = e.target.closest('.ar'); if (!b) return; if (queue(b.dataset.a).length) startStudy(b.dataset.a); else { show('exam'); if ($('exArea')) $('exArea').value = b.dataset.a; } };
+document.addEventListener('keydown', e => {
+  if (view === 'study' && ST?.q.length) {
+    if (!ST.shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); ST.shown = true; drawStudy(); }
+    else if (ST.shown && '1234'.includes(e.key)) grade(+e.key - 1);
+  }
+});
+
+// examen en curso (sobrevive recargas)
+try { const raw = localStorage.getItem(KEY+'-exam2'); if (raw) { EX = JSON.parse(raw); if (EX && !EX.done && EX.end) tick = setInterval(updTimer, 1000); if (EX) drawExam(); } } catch(e) { EX = null; }
+renderHome();
+// Funciona sin internet cuando se instala desde GitHub Pages
+if (location.protocol === 'https:' && 'serviceWorker' in navigator && !location.hostname.endsWith('claude.ai')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
