@@ -117,6 +117,11 @@ nav button.on{color:var(--pri2)}
   <section class="view" id="v-stats">
     <h2>Tu progreso</h2>
     <div id="statsBox"></div>
+    <h2>Pasar tu avance a otro aparato</h2>
+    <p class="mut" style="margin-top:-6px">Exporta tu avance aquí y luego impórtalo en el otro aparato (tablet, teléfono o computadora).</p>
+    <div class="grade" style="grid-template-columns:1fr 1fr"><button class="btn" id="expBtn">Exportar avance</button><button class="ghost" id="impBtn">Importar avance</button></div>
+    <input type="file" id="impFile" style="display:none">
+    <div id="xferBox" style="margin-top:12px"></div>
   </section>
 </main>
 
@@ -384,6 +389,75 @@ function renderStats(){
   ${H.length ? `<h2>Historial</h2><div class="list">${H.slice().reverse().slice(0,20).map(h => { const p = Math.round((h.ok||[]).length/h.n*100); const d = new Date(h.t);
     return `<div class="item" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><span>${d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})} · ${h.a==='W'?'Falladas':!h.a?'Simulacro':A[h.a]?'Área '+h.a:SUBS[h.a]?'Subárea '+h.a:'Examen'} · ${h.n} preguntas</span><b style="color:${p>=70?'var(--ok)':'var(--bad)'}">${p}%</b></div>`; }).join('')}</div>` : ''}`;
 }
+
+// ---------- exportar / importar avance ----------
+const BLANK = () => ({ srs:{}, hist:[], newDay:0, newCount:0, ts:0 });
+function xferMsg(html){ $('xferBox').innerHTML = html ? `<div class="item">${html}</div>` : ''; }
+function exportProgress(){
+  try {
+    const d = new Date(), pad = n => String(n).padStart(2,'0');
+    const name = `egel-avance-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+    const payload = { app:'egel-civil', v:1, exportado: Date.now(), data: JSON.parse(JSON.stringify(S)) };
+    const blob = new Blob([JSON.stringify(payload)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    xferMsg(`<b class="ok">Listo, se descargó tu avance.</b><span class="mut">Busca el archivo <b>${esc(name)}</b> en Descargas y pásalo al otro aparato (por WhatsApp, correo, Drive o cable). Ahí abre esta app, ve a Progreso y toca Importar avance.</span>`);
+  } catch(e) { xferMsg('<b class="bad">No se pudo exportar el avance.</b>'); }
+}
+function validProgress(o){ return o && typeof o === 'object' && o.srs && typeof o.srs === 'object' && !Array.isArray(o.srs) && Array.isArray(o.hist); }
+function mergeProgress(a, b){
+  const out = BLANK();
+  out.srs = Object.assign({}, a.srs);
+  for (const [id, s] of Object.entries(b.srs)) {
+    const m = out.srs[id];
+    // gana la tarjeta con más repasos; si empatan, la que vuelve a salir más tarde
+    if (!m || (s.r||0) > (m.r||0) || ((s.r||0) === (m.r||0) && (s.d||0) > (m.d||0))) out.srs[id] = s;
+  }
+  const seen = new Set(), hist = [];
+  for (const h of [...a.hist, ...b.hist]) { const k = h.t + '|' + h.n + '|' + h.a; if (!seen.has(k)) { seen.add(k); hist.push(h); } }
+  hist.sort((x,y) => (x.t||0) - (y.t||0));
+  out.hist = hist.slice(-200);
+  if (a.newDay === b.newDay) { out.newDay = a.newDay; out.newCount = Math.max(a.newCount||0, b.newCount||0); }
+  else if ((a.newDay||0) > (b.newDay||0)) { out.newDay = a.newDay; out.newCount = a.newCount||0; }
+  else { out.newDay = b.newDay; out.newCount = b.newCount||0; }
+  return out;
+}
+let pending = null;
+function applyImport(mode){
+  if (!pending) return;
+  S = mode === 'replace' ? Object.assign(BLANK(), pending) : mergeProgress(S, pending);
+  pending = null; save(); render();
+  xferMsg(`<b class="ok">Avance importado.</b><span class="mut">${mode === 'replace' ? 'Se reemplazó el avance de este aparato.' : 'Se juntó con el avance que ya tenías aquí.'} Ya tienes ${Object.keys(S.srs).length} tarjetas vistas y ${S.hist.length} exámenes.</span>`);
+}
+function readImport(file){
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let o; try { o = JSON.parse(r.result); } catch(e) { o = null; }
+    const data = o && o.app === 'egel-civil' ? o.data : o;
+    if (!validProgress(data)) { pending = null; xferMsg('<b class="bad">Ese archivo no es un avance de esta app.</b><span class="mut">Elige el archivo egel-avance-….json que exportaste.</span>'); return; }
+    pending = JSON.parse(JSON.stringify(data));
+    const when = o.exportado ? new Date(o.exportado).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+    xferMsg(`<b>El archivo trae ${Object.keys(pending.srs).length} tarjetas vistas y ${pending.hist.length} exámenes${when ? ' (exportado el ' + esc(when) + ')' : ''}.</b>
+      <span class="mut">Juntar conserva lo que ya hiciste en este aparato y le suma lo del archivo. Reemplazar borra el avance de este aparato y deja solo el del archivo.</span>
+      <div class="grade" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" id="impMerge">Juntar</button><button class="ghost" id="impRepl">Reemplazar</button><button class="ghost" id="impNo">Cancelar</button></div>`);
+    $('impMerge').onclick = () => applyImport('merge');
+    $('impRepl').onclick = () => {
+      xferMsg(`<b>¿Seguro que quieres reemplazar? Se borra el avance de este aparato (${Object.keys(S.srs).length} tarjetas vistas y ${S.hist.length} exámenes).</b>
+        <div class="grade" style="grid-template-columns:1fr 1fr"><button class="btn" id="replYes">Sí, reemplazar</button><button class="ghost" id="replNo">No</button></div>`);
+      $('replYes').onclick = () => applyImport('replace');
+      $('replNo').onclick = () => { pending = null; xferMsg(''); };
+    };
+    $('impNo').onclick = () => { pending = null; xferMsg(''); };
+  };
+  r.onerror = () => xferMsg('<b class="bad">No se pudo leer el archivo.</b>');
+  r.readAsText(file);
+}
+$('expBtn').onclick = exportProgress;
+$('impBtn').onclick = () => { $('impFile').value = ''; $('impFile').click(); };
+$('impFile').onchange = e => readImport(e.target.files[0]);
 
 // ---------- eventos ----------
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => show(b.dataset.v);

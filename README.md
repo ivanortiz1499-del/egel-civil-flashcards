@@ -7,6 +7,7 @@ App web para estudiar el **EGEL Plus de Ingeniería Civil (CENEVAL)** desde el t
 - **Resultados** por área, temas a reforzar, explicación de cada respuesta y repetición de las falladas.
 - Organizada según la *Guía para el sustentante EGEL Plus ICIVIL* (diciembre 2026): 4 áreas y 13 subáreas.
 - Funciona sin internet una vez instalada. El progreso se guarda en el teléfono.
+- **Pasar el avance a otro aparato**: en Progreso, toca *Exportar avance* (descarga un archivo `egel-avance-….json`), pásalo al otro aparato y ahí toca *Importar avance*. Puedes juntarlo con lo que ya tenías o reemplazarlo.
 
 ## Instalar en Android
 
